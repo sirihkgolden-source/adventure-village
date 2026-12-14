@@ -1,4 +1,12 @@
-e(a.owner)+"攻陷"+cityName(cityId)+
+(cityId)+": kekuatan kita "+Math.round(atk)+
+          " lawan "+Math.round(def)+". Korban penyerang "+aLoss+
+          ", penjaga "+gLoss+", warga "+popLoss+", rampasan "+loot+
+          " emas. Tinggal menjaga: "+stay.join(", ")+
+          "; pulang terluka: "+(back.length?back.join(", "):"tidak ada")+"."));
+        removeArmy(a);
+        if(back.length)sendHome(a,back.length,back);
+      }else{
+        addReport("🏘️ "+L(ownerName(a.owner)+"攻陷"+cityName(cityId)+
           "（原屬"+ownerName(defOwner)+"）：攻方戰力"+Math.round(atk)+
           " 對守方"+Math.round(def)+"。攻方傷亡"+aLoss+"、守村村民傷亡"+
           gLoss+"、民眾傷亡逃散"+popLoss+"，繳獲"+loot+"金，留守"+
@@ -3650,4 +3658,15 @@ e(a.owner)+"攻陷"+cityName(cityId)+
 })();
 
 
-init();
+/* 開機：成功先撤載入遮罩；拋錯就喺遮罩講明，唔好剩綠色空白 */
+try{
+  init();
+  window.__avBooted=true;
+  const _bo=document.getElementById("bootOverlay");
+  if(_bo)_bo.remove();
+}catch(e){
+  if(window.__avBootFail)window.__avBootFail(
+    "⚠️ 遊戲開機失敗："+(e&&e.message?e.message:e)+
+    "。撳下面掣重新載入；如果啱啱更新完，等一分鐘再試。");
+  throw e;
+}
