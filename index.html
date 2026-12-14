@@ -41132,24 +41132,14 @@ function checkR41Ach(){
   if(got){sfx.levelup();updateHUD();}
   return got;
 }
-/* ---- 修復①：開場說明摺疊（歷輪追加段落收入展開區，開始掣即刻見到） ---- */
+/* ---- 開場防劇透：開始掣之後歷輪追加嘅後期系統段落成段移除，唔留摺疊入口 ---- */
 function r41TrimIntro(){
-  const box=$("modalBox");if(!box||box.querySelector("#r41IntroMore"))return;
+  const box=$("modalBox");if(!box)return;
   const start=[].slice.call(box.querySelectorAll("button")).find(b=>
     (b.getAttribute("onclick")||"").indexOf("startGame")>=0);
   if(!start)return;
-  const moved=[];let node=start.nextSibling;
-  while(node){const nx=node.nextSibling;moved.push(node);node=nx;}
-  if(moved.length<2)return;
-  const det=document.createElement("details");det.id="r41IntroMore";
-  det.style.cssText="margin-top:10px;border:2px dashed #e8a0bc;border-radius:14px;padding:6px 10px;background:rgba(255,255,255,.6)";
-  const sum=document.createElement("summary");
-  sum.style.cssText="cursor:pointer;font-weight:900;color:#a12c58;padding:4px 0";
-  sum.textContent="🌾➜🐉 "+L("進化之路・系統總覽（撳開睇，唔睇都玩得，總覽入面有齊）",
-    "Jalan Evolusi・Ringkasan Sistem (ketuk untuk buka, tidak dibuka pun bisa main)");
-  det.appendChild(sum);
-  moved.forEach(n=>det.appendChild(n));
-  box.appendChild(det);
+  let node=start.nextSibling;
+  while(node){const nx=node.nextSibling;node.remove();node=nx;}
   box.scrollTop=0;
 }
 /* ---- 修復②：目標卡顯示進化階梯＋瓶頸＋約定進度（日常畫面見到主線） ---- */
