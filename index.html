@@ -49,6 +49,38 @@
   }
 })();
 </script>
+<script>
+/* 開機看門狗：拆檔上傳版要 fetch 幾 MB 程式碼先行到，載入期間／
+   載入失敗（檔案未同步、快取新舊混雜、網絡斷）以前只剩綠色空白
+   畫面，玩家唔知發生咩事。呢段放 head，唔依賴主程式：未開機成功
+   就保留載入遮罩，逾時或主程式拋錯就講明原因＋俾重新載入掣。
+   主程式 init() 成功後 set window.__avBooted 並撤走遮罩。 */
+(function(){
+  window.__avBooted=false;
+  var bootError="";
+  function overlay(){return document.getElementById("bootOverlay");}
+  function showFail(msg){
+    var o=overlay();if(!o||window.__avBooted)return;
+    var t=document.getElementById("bootStatus");
+    var b=document.getElementById("bootRetry");
+    if(t)t.textContent=msg;
+    if(b)b.style.display="inline-block";
+  }
+  window.addEventListener("error",function(e){
+    if(window.__avBooted)return;
+    bootError=(e&&e.message)?String(e.message):"";
+    /* 主程式仲載入緊嘅錯誤先記低，逾時先顯示，避免誤報 */
+  },true);
+  window.__avBootFail=function(msg){showFail(msg);};
+  setTimeout(function(){
+    if(window.__avBooted)return;
+    showFail("⚠️ 遊戲載入唔到（可能係檔案未同步完成或網絡問題）。"+
+      (bootError?"錯誤："+bootError+"。":"")+
+      "撳下面掣重新載入；如果啱啱更新完，等一分鐘再試。"+
+      " / Permainan gagal dimuat, ketuk tombol untuk memuat ulang.");
+  },15000);
+})();
+</script>
 </head>
 <body>
 <div id="topbar">
@@ -75,6 +107,12 @@
 </div>
 <div id="wrap">
   <canvas id="game"></canvas>
+  <div id="bootOverlay" style="position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:linear-gradient(180deg,#8fd35f,#69a84b);color:#23400f;text-align:center;padding:20px;font-family:'PingFang TC','Microsoft JhengHei',sans-serif">
+    <div style="font-size:34px" aria-hidden="true">🏘️</div>
+    <div style="font-size:19px;font-weight:900">冒險村新遊戲</div>
+    <div id="bootStatus" style="font-size:14px;font-weight:700;max-width:420px;line-height:1.6">載入緊遊戲…第一次開要等幾秒，唔好閂頁面。<br>Memuat permainan… tunggu beberapa detik.</div>
+    <button id="bootRetry" type="button" onclick="location.reload()" style="display:none;font-size:16px;font-weight:900;padding:10px 22px;border-radius:999px;border:3px solid #7a4a21;background:#ffe9b8;color:#4a2d08;cursor:pointer">🔄 重新載入 / Muat ulang</button>
+  </div>
   <div id="objective" role="button" tabindex="0" aria-label="目標詳情"></div>
   <div id="ticker"></div>
   <div id="panel"></div>
@@ -98,6 +136,6 @@
 </div>
 <div class="toast" id="toast"></div>
 <div class="modalBg" id="modalBg"><div class="modal" id="modalBox"></div></div>
-<script>(async()=>{const names=['part0.txt', 'part1.txt', 'part2.txt', 'part3.txt', 'part4.txt', 'part5.txt'];let code='';for(const n of names){code+=await (await fetch(n)).text();}const sc=document.createElement('script');sc.textContent=code;document.body.appendChild(sc);})();</script>
+<script>(async()=>{const names=['part0.txt', 'part1.txt', 'part2.txt', 'part3.txt', 'part4.txt', 'part5.txt'];let code='';for(const n of names){const r=await fetch(n);if(!r.ok)throw new Error(n+' '+r.status);code+=await r.text();}const sc=document.createElement('script');sc.textContent=code;document.body.appendChild(sc);})().catch(e=>{document.body.insertAdjacentHTML('beforeend','<div style="position:fixed;inset:0;background:#fff;color:#900;padding:20px;z-index:99999">載入失敗 '+e.message+' <button onclick="location.reload()">重新載入</button></div>')});</script>
 </body>
 </html>
