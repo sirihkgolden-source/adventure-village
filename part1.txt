@@ -1,4 +1,19 @@
-鈕 */
+iri. Bangun lebih banyak, kejar bintang dua.");
+          refreshBuildCards();
+        }
+      }else{
+        $("buildCards").classList.add("open");
+        $("hintBar").style.display="none";
+        $("btnBuild").classList.add("on");
+        toast(L("揀下面一張建築卡，再點空地起樓","Pilih kartu bangunan di bawah, lalu ketuk lahan kosong"));sfx.pop();
+      }
+      return;
+    }
+    showBuildingPanel(p);sfx.pop();return;
+  }
+  hidePanel();
+}
+/* 按鈕 */
 $("objective").onclick=()=>{$("objective").classList.toggle("open");sfx.pop();};
 $("btnBuild").onclick=()=>{
   const open=$("buildCards").classList.toggle("open");
@@ -11219,9 +11234,4 @@ function dreamVillageAdvance(){
   ensureR17();
   const st=S.r17.quest.stage;
   if(st===0){S.r17.quest.stage=1;addPop(5);
-    log("🌙 "+L("夢境任務①完成：夢境棉集齊，月亮廣場燈籠亮起。人氣＋5。下一步，守護夢境花園。",
-      "Misi mimpi ① selesai: kapas mimpi lengkap, lentera alun-alun bulan menyala. Popularitas +5. Berikutnya, jaga taman mimpi."));}
-  else if(st===1){S.r17.quest.stage=2;S.festivalTokens+=2;addPop(5);
-    log("🌙 "+L("夢境任務②完成：夢境花園守護成功，紀念幣＋2、人氣＋5。下一步，同阿夢、棉兒、老枕深談。",
-      "Misi mimpi ② selesai: taman mimpi terjaga, koin +2, popularitas +5. Berikutnya, ngobrol dengan A-Meng, Mian'er, Pak Bantal."));}
-  else if(st===2){S.r17.qu
+    log("🌙 "+L("夢境任務①完成：夢境棉集齊，月亮廣場燈籠亮起。人氣＋5。下一步，守護夢
