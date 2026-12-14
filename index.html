@@ -689,7 +689,53 @@ body.portrait #r33Badge{max-width:40vw!important;font-size:11px!important;paddin
   body.modal-open .toast{bottom:calc(64px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important}
 }
 @media (prefers-reduced-motion:reduce){.pulseBtn,.newTopic{animation:none!important}}
+
+/* ===== 手機橫屏底部修復：高度跟實際可見範圍，底欄完整貼底唔切 =====
+   100dvh 喺旋轉／外殼上下欄遮擋時會大過可見高度，成版下移：
+   頂部露粉紅空位、底欄第二行俾畫面底切走。--app-h 由 JS 以
+   visualViewport 實際高度寫入；body 貼實四邊，地圖拎盡剩餘高度，
+   底欄永遠完整喺畫面入面。直屏排版不變，只係高度更準。 */
+html,body{height:var(--app-h,100dvh);overscroll-behavior:none}
+body{position:fixed;top:0;left:0;right:0;width:100%;height:var(--app-h,100dvh)}
+#wrap{flex:1 1 auto;min-height:0}
+#topbar,#bottombar{flex:0 0 auto}
+@media (orientation:landscape) and (max-height:500px){
+  /* 橫屏矮畫面（844×390／926×428）：dock 兩行壓薄，地圖填滿其餘 */
+  #topbar{gap:3px 4px;
+    padding:4px 6px calc(4px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #dateBox,#topbar .res{min-height:28px;font-size:11.5px;padding:1px 7px}
+  #hintBar{min-height:28px;font-size:11px;padding:1px 10px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #topbar .tbtn{min-height:34px;font-size:12px;padding:2px 7px}
+  #btnPhoto,#btnHelp{flex-basis:40px}
+  #topStack{top:6px;left:6px}
+  .modal{max-height:calc(var(--app-h,100dvh) - 16px)}
+  #panel{max-height:calc(var(--app-h,100dvh) - 96px)}
+  body #buildCards.open{bottom:calc(82px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+}
 </style>
+<script>
+/* 實際可見高度鎖定：旋轉後 iOS 嘅 dvh／innerHeight 會遲更新，
+   用 visualViewport 寫 --app-h，底欄先唔會俾畫面底切走。 */
+(function(){
+  var root=document.documentElement;
+  function fit(){
+    var ae=document.activeElement;
+    if(ae&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"))return; /* 鍵盤開住唔縮版面 */
+    var vv=window.visualViewport;
+    var h=Math.min(window.innerHeight||0,(vv&&vv.height)?vv.height:Infinity);
+    if(h>0)root.style.setProperty("--app-h",Math.round(h)+"px");
+    if(window.scrollY)window.scrollTo(0,0);
+  }
+  fit();
+  window.addEventListener("resize",fit);
+  window.addEventListener("orientationchange",function(){
+    fit();setTimeout(fit,60);setTimeout(fit,300);setTimeout(fit,700);
+  });
+  if(window.visualViewport)window.visualViewport.addEventListener("resize",fit);
+  window.addEventListener("pageshow",fit);
+})();
+</script>
 </head>
 <body>
 <div id="topbar">
