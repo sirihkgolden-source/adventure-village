@@ -506,6 +506,18 @@ body,button,input,textarea,select,b,strong,h1,h2,h3,h4{
 .saveStatus{font-size:13px;font-weight:800;border-radius:12px;padding:7px 10px;margin:6px 0}
 .saveStatus.ok{background:#e6ffd9;color:#1e5c14;border:2px solid #7ed957}
 .saveStatus.warn{background:#fff3d6;color:#8a5a00;border:2px solid #f0b95e}
+/* 開始掣修復：彈窗可捲、提示唔擋點擊、開始／繼續掣吸底常駐（橫屏唔沉底） */
+.modal{overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.modal .pbtn{touch-action:manipulation}
+.toast{pointer-events:none}
+#modalBox button[data-start="1"]{position:sticky;bottom:0;z-index:2;min-height:52px;
+ font-size:17px;margin-top:10px}
+@media (orientation:landscape) and (max-height:500px){
+ .modal{max-height:96dvh;padding:10px 14px}
+ .modal p{font-size:13px;line-height:1.45;margin:4px 0}
+ .portraitRow img{width:44px;height:44px}
+ .portraitRow{margin:4px 0 0}
+}
 </style>
 </head>
 <body>
@@ -59021,6 +59033,78 @@ window.continueGame=function(){
     sfx.good();
   }catch(e){toast(L("自動存檔損壞，開新遊戲。","Simpanan otomatis rusak, mulai baru."));_showIntro();}
 };
+})();
+
+/* ============ 開始掣修復：按「開始做村長」／「繼續遊戲」必入主畫面 ============
+   病因候選（真機冇反應、桌面探針正常）：開始流程先開音效、再經
+   closeModal() 關窗，而 closeModal 有市政牌守衛（policyPending 時
+   直接 return）；任何一步喺個別裝置拋錯或守衛殘留，彈窗就唔閂、
+   掣好似冇反應。橫屏時開始掣仲沉喺可捲彈窗底部。
+   修法：①先標記已開始＋強制關窗（唔經守衛），音效／慶典／提示
+   全部 try 包住，失敗都唔阻入遊戲；②capture 階段事件委託做
+   後備，唔靠 inline onclick 單一路；③開始／繼續掣吸底常駐。 */
+(function(){
+  function forceEnter(){
+    policyPending=false;S.paused=false;S.started=true;
+    modalOpen=false;
+    const bg=$("modalBg");if(bg)bg.classList.remove("open");
+  }
+  startGame=function(){
+    if(S.started&&!$("modalBg").classList.contains("open"))return;
+    forceEnter();
+    try{initAudio();}catch(e){}
+    try{sfx.levelup();sfx.cheer();}catch(e){}
+    try{residents.forEach(r=>{if(r.core)setMood(r,"💖✨",3.6);
+      burstShape(r.x,r.y-54,"heart","#ff9ecb",3,16);});}catch(e){}
+    try{checkFestivalStart();}catch(e){}
+    try{
+      log(L("🏘️ 村長上任！唔好齋吐槽，先起 1 間新建築，例如防具店或麵包店，搞起條村先。左上目標卡有齊步驟同獎勵。",
+        "🏘️ Kepala Desa mulai bertugas! Jangan cuma nyeletuk, bangun dulu 1 bangunan baru, misalnya toko zirah atau toko roti, ramaikan desa."));
+      toast(L("🎯 目標：起 1 間新建築（撳閃緊嘅「建造」）","🎯 Tujuan: bangun 1 bangunan baru (tekan Bangun yang berkedip)"),3600);
+    }catch(e){}
+    try{updateHUD();}catch(e){}
+  };
+  window.startGame=startGame;
+  window.continueGame=function(){
+    if(S.started&&!$("modalBg").classList.contains("open"))return;
+    policyPending=false;S.paused=false;
+    try{
+      if(!autoSaveSnap)throw new Error("no autosave");
+      deserialize(autoSaveSnap);
+      forceEnter();
+      try{initAudio();}catch(e){}
+      toast(L("📂 已讀取自動存檔，繼續經營！","📂 Simpanan otomatis dimuat, lanjut mengelola!"));
+      try{sfx.good();updateHUD();}catch(e){}
+    }catch(e){
+      /* 存檔損壞唔卡死：返開場俾玩家開新局 */
+      S.started=false;
+      try{toast(L("自動存檔損壞，開新遊戲。","Simpanan otomatis rusak, mulai baru."));}catch(e2){}
+      try{showIntroFresh();}catch(e2){startGame();}
+    }
+  };
+  /* 後備事件委託：capture 階段截開始／繼續掣，inline onclick 失效都入到 */
+  document.addEventListener("click",function(e){
+    const b=e.target&&e.target.closest?e.target.closest("button"):null;
+    if(!b)return;
+    const oc=b.getAttribute("onclick")||"";
+    if(oc.indexOf("startGame")>=0){
+      e.preventDefault();e.stopPropagation();startGame();
+    }else if(oc.indexOf("continueGame")>=0){
+      e.preventDefault();e.stopPropagation();window.continueGame();
+    }
+  },true);
+  /* 開場彈窗：標記開始／繼續掣吸底，橫屏一眼見到、撳得到 */
+  const _showIntroStartFix=showIntro;
+  showIntro=function(){
+    _showIntroStartFix();
+    const box=$("modalBox");if(!box)return;
+    box.querySelectorAll("button").forEach(b=>{
+      const oc=b.getAttribute("onclick")||"";
+      if(oc.indexOf("startGame")>=0||oc.indexOf("continueGame")>=0)
+        b.setAttribute("data-start","1");
+    });
+    box.scrollTop=0;
+  };
 })();
 
 init();
