@@ -62206,6 +62206,425 @@ window.__avGear={JOB_GEAR,fixEquipForJob,fixResidentGear,normalizeAllGear,jobRan
   };
 })();
 
+
+/* ============ GM 測試員（試玩用，正式版可隱藏） ============
+   企中央廣場（村長隔籬），撳佢開試玩面板：加資源、升星進化、
+   解鎖功能／地區、傳送、觸發攻村／市政牌／慶典、快進時間、
+   居民升級、重置新局。每個掣即刻有結果提示，唔扣嘢唔卡死。
+   隱藏：面板「隱藏 GM」或說明頁開關，記喺 localStorage，
+   正式版預設隱藏只需將 av_gm_hidden 設 1 或刪走本段。 */
+(function(){
+  const GM_KEY="av_gm_hidden";
+  let gmVisible=true;
+  try{gmVisible=localStorage.getItem(GM_KEY)!=="1";}catch(e){}
+  const gmEnt={id:9998,isGM:true,name:"GM測試員",job:"GM測試員",core:true,
+    trait:"試玩專員",region:"home",
+    design:{hair:"#7a2ea0",hairStyle:"spiky",outfit:"#2b2b4a",accent:"#ffd94d",
+      skin:"#ffd9b3",acc:"orb",glasses:true,voice:700,scale:1.06},
+    x:23.5*TILE,y:14.5*TILE,level:99,maxhp:999,hp:999,hunger:100,energy:100,
+    sat:100,gold:0,state:"idle",timer:0,path:null,pathI:0,facing:"down",
+    animT:0,act:null,actT:0,carry:null,say:"",sayT:0,mood:"",moodT:0,
+    lunge:0,lungeDx:0,lungeDy:0,flash:0,speed:0};
+  let gmLast="",gmResetArm=false,gmLastNow=0;
+  const gmName=()=>L("GM測試員","GM Penguji");
+  function gmResult(zh,id){
+    gmLast=L(zh,id);
+    toast("🛠️ "+gmLast,4200);
+    log("🛠️ GM："+gmLast);
+    try{sfx.good();}catch(e){}
+    try{updateHUD();}catch(e){}
+    try{refreshBuildCards();}catch(e){}
+  }
+  function gmDate(){
+    return L("第"+S.year+"年"+S.month+"月"+S.day+"日",
+      "Tahun "+S.year+" bulan "+S.month+" hari "+S.day);
+  }
+  /* ---- 地區鏈：傳送前自動補齊解鎖條件（試玩唔使等十三年） ---- */
+  const GM_REGIONS=[
+    ["home","🏘️","冒險村（本村）","Desa Petualangan",1,null],
+    ["snow","🗻","雪山溫泉村","Desa Gunung Salju",2,()=>{S.regionUnlocked=true;}],
+    ["sea","⛵","海邊漁村","Desa Nelayan Pesisir",3,()=>{ensureR4().sea.ready=true;}],
+    ["sky","☁️","天空島","Pulau Langit",4,()=>{ensureR6().sky.ready=true;}],
+    ["deep","🐉","海底龍宮","Istana Naga Bawah Laut",5,()=>{ensureR8().palace.ready=true;}],
+    ["volcano","🌋","火山島","Pulau Gunung Berapi",6,()=>{ensureR10().volcano.ready=true;}],
+    ["star","🌌","星空最終章","Bab Akhir Langit Berbintang",7,()=>{ensureR12().star.ready=true;}],
+    ["time","🕰️","時光村","Desa Waktu",8,()=>{ensureR14().time.ready=true;}],
+    ["dream","🌙","夢境村","Desa Mimpi",9,()=>{ensureR16().dream.ready=true;}],
+    ["rainbow","🌈","彩虹村","Desa Pelangi",10,()=>{ensureR18().rainbow.ready=true;}],
+    ["seasons","🌸","四季村","Desa Empat Musim",11,()=>{ensureR20().seasons.ready=true;}],
+    ["candy","🍬","糖果村","Desa Permen",12,()=>{ensureR22().candy.ready=true;}],
+    ["toy","🧸","玩具村","Desa Mainan",13,()=>{ensureR24().toy.ready=true;}]
+  ];
+  function gmUnlockChain(uptoKey){
+    const idx=GM_REGIONS.findIndex(r=>r[0]===uptoKey);
+    if(idx<0)return "";
+    const notes=[];
+    for(let i=1;i<=idx;i++){
+      try{if(GM_REGIONS[i][5])GM_REGIONS[i][5]();}catch(e){}
+    }
+    if(idx>=1&&S.star<5){S.star=5;notes.push(L("升到五星","bintang lima"));}
+    const needYear=GM_REGIONS[idx][4];
+    if(S.year<needYear){S.year=needYear;notes.push(L("年份調到第"+needYear+"年","tahun diatur ke "+needYear));}
+    return notes.length?L("（自動補齊："," (otomatis dilengkapi: ")+notes.join("、")+"）":"";
+  }
+  /* ---- 快進時間：真行每日結算，市政牌／年評跳過唔彈窗困住 ---- */
+  function gmFastForward(days,labelZh,labelId){
+    const before=gmDate(),goldBefore=S.gold;
+    const keepPolicy=openPolicy,keepRating=showYearRating;
+    let skipped=0;
+    openPolicy=function(){skipped++;};
+    showYearRating=function(){skipped++;};
+    try{
+      for(let i=0;i<days;i++){try{updateTime(DAY_LEN+1);}catch(e){}}
+    }finally{
+      openPolicy=keepPolicy;showYearRating=keepRating;
+    }
+    policyPending=false;
+    const dg=S.gold-goldBefore;
+    gmResult(labelZh+"完成："+before+" ➜ "+gmDate()+"，村庫金錢 "+(dg>=0?"+":"")+dg+
+      "（現有 "+fmt(S.gold)+"）"+(skipped?"，跳過 "+skipped+" 次市政牌／年度評定彈窗":"")+
+      "。季節攻村可能喺 12 秒後來襲，留意警報。",
+      labelId+" selesai: "+before+" ➜ "+gmDate()+", emas kas "+(dg>=0?"+":"")+dg+
+      " (sekarang "+fmt(S.gold)+")"+(skipped?", melewati "+skipped+" jendela kebijakan/penilaian":"")+
+      ". Serangan musiman mungkin datang dalam 12 detik.");
+  }
+  function gmLevelUp(filter,n,labelZh,labelId){
+    const list=residents.filter(filter);
+    if(!list.length){gmResult("冇合資格居民可以升級。","Tidak ada warga yang bisa naik level.");return;}
+    list.forEach(r=>{
+      r.level+=n;r.maxhp+=12*n;r.hp=r.maxhp;r.atk+=2*n;r.def+=n;
+      try{syncSkills(r,false);}catch(e){}
+      burstShape(r.x,r.y-56,"star","#ffd94d",5,18);
+    });
+    const avg=(list.reduce((a,r)=>a+r.level,0)/list.length).toFixed(1);
+    gmResult(labelZh+"："+list.length+" 人各升 "+n+" 級，平均等級 "+avg+"，全員回滿血。",
+      labelId+": "+list.length+" orang naik "+n+" level, rata-rata level "+avg+", HP penuh.");
+  }
+  /* ---- 面板 ---- */
+  function gmBtn(act,arg,zh,id,extra){
+    return '<button class="pbtn" style="margin:0;min-height:44px;font-size:14px;padding:6px 4px" '+
+      'onclick="gmAct(\''+act+'\''+(arg!=null?",'"+arg+"'":"")+")\">"+
+      L(zh,id)+(extra||"")+"</button>";
+  }
+  function gmGrid(inner){
+    return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(126px,1fr));gap:6px;margin:6px 0">'+inner+"</div>";
+  }
+  function gmHead(zh,id){
+    return "<h3 style='margin:12px 0 2px'>"+L(zh,id)+"</h3>";
+  }
+  function openGM(){
+    if(!gmVisible)return;
+    gmResetArm=false;
+    const tier=(typeof ensureR33==="function")?ensureR33().tier:0;
+    const tierName=(typeof R33_TIERS!=="undefined"&&R33_TIERS[tier])
+      ?L(R33_TIERS[tier].name[0],R33_TIERS[tier].name[1]):"";
+    const regionDef=GM_REGIONS.find(r=>r[0]===S.region)||GM_REGIONS[0];
+    const scroll=($("modalBox")&&modalOpen)?$("modalBox").scrollTop:0;
+    showModal(
+     "<h2>🛠️ "+gmName()+L("（試玩專用）"," (khusus uji coba)")+"</h2>"+
+     "<p>"+L("村長，試玩要乜撳乜，每樣即刻生效有結果。唔使驚整壞，重置新局喺最底。",
+       "Kepala Desa, tekan apa pun untuk uji coba, semua langsung berlaku. Reset ada di bawah.")+"</p>"+
+     "<p style='background:#f3e8ff;border:2px solid #b07ae0;border-radius:12px;padding:7px 10px'>"+
+       "📍 "+gmDate()+"・"+regionDef[1]+" "+L(regionDef[2],regionDef[3])+
+       "・⭐"+S.star+(tierName?"・🚩"+tierName:"")+
+       "<br>🪙"+fmt(S.gold)+"・❤️"+L("人氣","populer")+" "+S.pop+"/"+popCapMax()+
+       "・🧺"+L("材料","bahan")+" "+S.materials+"・📚"+L("知識","ilmu")+" "+S.knowledge+
+       "・🍚"+L("食物","makanan")+" "+(S.foodStock||0)+
+       "・🎪"+L("紀念幣","koin")+" "+(S.festivalTokens||0)+
+       "<br>🔥"+S.elements.fire+" ❄️"+S.elements.ice+" ⚡"+S.elements.thunder+" 🌑"+S.elements.dark+
+       "・👥"+L("居民","warga")+" "+residents.length+L("人"," orang")+"</p>"+
+     (gmLast?"<p style='background:#e6ffd9;border:2px solid #7ed957;border-radius:12px;padding:7px 10px'>✅ "+gmLast+"</p>":"")+
+     gmHead("💰 加資源","💰 Tambah sumber daya")+
+     gmGrid(
+       gmBtn("gold",1000,"🪙 金幣 +1,000","🪙 Emas +1.000")+
+       gmBtn("gold",10000,"🪙 金幣 +10,000","🪙 Emas +10.000")+
+       gmBtn("pop",10,"❤️ 人氣 +10","❤️ Populer +10")+
+       gmBtn("pop",50,"❤️ 人氣 +50","❤️ Populer +50")+
+       gmBtn("mat",20,"🧺 材料 +20","🧺 Bahan +20")+
+       gmBtn("know",10,"📚 知識 +10","📚 Ilmu +10")+
+       gmBtn("elem",2,"⚗️ 四元素各 +2","⚗️ 4 elemen +2")+
+       gmBtn("food",50,"🍚 食物 +50","🍚 Makanan +50")+
+       gmBtn("token",5,"🎪 紀念幣 +5","🎪 Koin festival +5"))+
+     gmHead("⭐ 升星・進化・解鎖","⭐ Bintang・Evolusi・Buka kunci")+
+     gmGrid(
+       gmBtn("star",null,"⭐ 升一星（現 ★"+S.star+"）","⭐ Naik bintang (★"+S.star+")")+
+       gmBtn("tier",null,"🚩 進化一級","🚩 Evolusi satu tingkat")+
+       gmBtn("unlockFeat",null,"🔓 解鎖全部功能","🔓 Buka semua fitur")+
+       gmBtn("unlockRegions",null,"🗺️ 解鎖全部地區","🗺️ Buka semua daerah"))+
+     "<p><small>"+L("解鎖全部功能會跳過開局主線進度（圖鑑／煉金鍋／玩樂／合照／速度即開，特殊建築藍圖齊全）。解鎖全部地區會升五星＋調到第十三年。",
+       "Buka semua fitur melewati progres awal (Buku/Alkimia/Hiburan/Foto/Kecepatan langsung terbuka). Buka semua daerah: bintang lima + tahun 13.")+"</small></p>"+
+     gmHead("🧭 傳送去各區（未解鎖自動補齊）","🧭 Teleport ke daerah (otomatis dibuka)")+
+     gmGrid(GM_REGIONS.map(r=>gmBtn("travel",r[0],
+       r[1]+" "+r[2],r[1]+" "+r[3],
+       S.region===r[0]?L("（而家喺度）"," (di sini)"):"")).join(""))+
+     gmHead("🎉 觸發事件","🎉 Picu peristiwa")+
+     gmGrid(
+       gmBtn("invasion",null,"🚨 即刻怪物攻村","🚨 Serangan monster sekarang")+
+       gmBtn("endInvasion",null,"🏳️ 即刻結束攻村（守住）","🏳️ Akhiri serangan (menang)")+
+       gmBtn("policy",null,"🗳️ 即刻抽市政牌","🗳️ Ambil kartu kebijakan")+
+       gmBtn("festival",null,"🎆 即刻搞慶典","🎆 Festival sekarang"))+
+     gmHead("⏩ 快進時間（真每日結算）","⏩ Percepat waktu (penyelesaian harian asli)")+
+     gmGrid(
+       gmBtn("ff",1,"🌅 過 1 日","🌅 Lewati 1 hari")+
+       gmBtn("ff",3,"📅 過 1 月（3 日）","📅 Lewati 1 bulan (3 hari)")+
+       gmBtn("ff",36,"🏆 過 1 年（36 日）","🏆 Lewati 1 tahun (36 hari)"))+
+     gmHead("👥 居民・冒險者","👥 Warga・Petualang")+
+     gmGrid(
+       gmBtn("lvAll",1,"⬆️ 全員升 1 級","⬆️ Semua naik 1 level")+
+       gmBtn("lvAll",5,"⬆️ 全員升 5 級","⬆️ Semua naik 5 level")+
+       gmBtn("lvAdv",5,"⚔️ 冒險者升 5 級","⚔️ Petualang naik 5 level")+
+       gmBtn("heal",null,"💖 全員回滿狀態","💖 Pulihkan semua"))+
+     gmHead("🛠️ 其他","🛠️ Lainnya")+
+     gmGrid(
+       gmBtn("hide",null,"🙈 隱藏 GM（正式版）","🙈 Sembunyikan GM")+
+       gmBtn("reset",null,"🆕 重置新局","🆕 Reset permainan baru")+
+       gmBtn("close",null,"✕ 關閉面板","✕ Tutup panel"))+
+     "<p><small>"+L("隱藏後去「說明」頁最底可以重新顯示 GM。",
+       "Setelah disembunyikan, tampilkan lagi di bagian bawah halaman Bantuan.")+"</small></p>");
+    if(scroll&&$("modalBox"))$("modalBox").scrollTop=scroll;
+    try{sfx.card();}catch(e){}
+  }
+  window.openGM=openGM;
+  /* ---- 動作 ---- */
+  window.gmAct=function(act,arg){
+    try{
+      if(act==="close"){closeModal();return;}
+      if(act==="gold"){S.gold+=Number(arg);
+        gmResult("金幣 +"+fmt(Number(arg))+"，村庫現有 "+fmt(S.gold)+" 金。",
+          "Emas +"+fmt(Number(arg))+", kas sekarang "+fmt(S.gold)+".");}
+      else if(act==="pop"){const before=S.pop;
+        S.pop=clamp(S.pop+Number(arg),0,popCapMax());
+        gmResult("人氣 "+before+" ➜ "+S.pop+"（上限 "+popCapMax()+"，進化後上限更高）。",
+          "Popularitas "+before+" ➜ "+S.pop+" (batas "+popCapMax()+").");}
+      else if(act==="mat"){S.materials+=Number(arg);
+        gmResult("材料 +"+arg+"，倉庫現有 "+S.materials+"。煉金鍋即刻用得。",
+          "Bahan +"+arg+", gudang sekarang "+S.materials+".");}
+      else if(act==="know"){S.knowledge+=Number(arg);
+        gmResult("知識 +"+arg+"，現有 "+S.knowledge+"。合成裝備即刻用得。",
+          "Ilmu +"+arg+", sekarang "+S.knowledge+".");}
+      else if(act==="elem"){["fire","ice","thunder","dark"].forEach(k=>S.elements[k]+=Number(arg));
+        gmResult("火／冰／雷／暗四元素各 +"+arg+"，現有 🔥"+S.elements.fire+" ❄️"+S.elements.ice+
+          " ⚡"+S.elements.thunder+" 🌑"+S.elements.dark+"。",
+          "Empat elemen masing-masing +"+arg+".");}
+      else if(act==="food"){S.foodStock=(S.foodStock||0)+Number(arg);
+        gmResult("食物 +"+arg+"，糧倉現有 "+S.foodStock+"。","Makanan +"+arg+", sekarang "+S.foodStock+".");}
+      else if(act==="token"){S.festivalTokens=(S.festivalTokens||0)+Number(arg);
+        gmResult("慶典紀念幣 +"+arg+"，現有 "+S.festivalTokens+" 枚。",
+          "Koin festival +"+arg+", sekarang "+S.festivalTokens+".");}
+      else if(act==="star"){
+        if(S.star>=5){gmResult("已經五星最高，唔使再升。想再進化撳「進化一級」。",
+          "Sudah bintang lima tertinggi. Untuk lanjut, tekan evolusi.");}
+        else{S.star++;try{sfx.levelup();sfx.cheer();}catch(e){}
+          burstShape(gmEnt.x,gmEnt.y-70,"star","#ffd94d",18,44);
+          gmResult("升星成功！條村而家係 ★"+S.star+"，新建築同功能跟住開。",
+            "Naik bintang! Desa sekarang ★"+S.star+".");}}
+      else if(act==="tier"){
+        const d=ensureR33();
+        if(d.tier>=R33_TIERS.length-1){
+          gmResult("已經進化到帝國巔峰，冇得再升。","Sudah evolusi puncak kekaisaran.");}
+        else{const old=R33_TIERS[d.tier];d.tier++;
+          d.ceremonies.push({tier:d.tier,day:0});d.notified=d.tier;
+          const next=R33_TIERS[d.tier];
+          try{sfx.festival();sfx.cheer();}catch(e){}
+          burstShape(gmEnt.x,gmEnt.y-70,"star","#ff9ecb",18,44);
+          try{if(typeof r33Refresh==="function")r33Refresh();}catch(e){}
+          gmResult("進化成功："+old.flag+L(old.name[0],old.name[1])+" ➜ "+next.flag+
+            L(next.name[0],next.name[1])+"・"+L(next.title[0],next.title[1])+
+            "，人氣上限升到 "+popCapMax()+"。",
+            "Evolusi berhasil: "+L(old.name[0],old.name[1])+" ➜ "+L(next.name[0],next.name[1])+
+            ", batas popularitas "+popCapMax()+".");}}
+      else if(act==="unlockFeat"){
+        S.questIdx=Math.max(S.questIdx||0,8);
+        S.talks=Math.max(S.talks||0,1);
+        S.unlockedSpecial.stage=true;S.unlockedSpecial.onsen=true;
+        S.helperScavenger=true;
+        gmResult("全部功能已解鎖：圖鑑、煉金鍋、玩樂、合照、速度、材料知識欄即開，"+
+          "慶典舞台同溫泉旅館藍圖齊全，拾荒幫手到崗。開局主線進度已跳到第 9 步。",
+          "Semua fitur terbuka: Buku, Alkimia, Hiburan, Foto, Kecepatan, bahan/ilmu, cetak biru panggung dan onsen, pembantu pemulung siap.");}
+      else if(act==="unlockRegions"){
+        const note=gmUnlockChain("toy");
+        gmResult("全部 13 個地區已解鎖"+note+"。撳上面傳送掣即去，地區掣都開晒。",
+          "Semua 13 daerah terbuka"+note+". Tekan tombol teleport di atas.");}
+      else if(act==="travel"){
+        const def=GM_REGIONS.find(r=>r[0]===arg);
+        if(!def)return;
+        if(S.region===arg){gmResult("已經喺"+def[1]+" "+L(def[2],def[3])+"，唔使傳送。",
+          "Sudah di "+L(def[2],def[3])+".");return;}
+        if(S.invasion){gmResult("攻村進行中，傳送唔到。撳「即刻結束攻村」或者守完先再傳送，年份星級冇亂調。",
+          "Serangan berlangsung, tidak bisa teleport. Akhiri serangan dulu.");return;}
+        const note=gmUnlockChain(arg);
+        closeModal();
+        const ok=travelTo(arg);
+        if(ok&&S.region===arg){
+          gmLast=L("已傳送到","Teleport ke ")+def[1]+" "+L(def[2],def[3])+note+"。";
+          toast("🛠️ "+gmLast,4200);log("🛠️ GM："+gmLast);
+          try{updateHUD();}catch(e){}
+        }else{
+          toast(L("🛠️ 傳送失敗，仲喺原地。再撳 GM 試多次。","🛠️ Teleport gagal, masih di tempat. Coba lagi lewat GM."),4200);
+        }
+        return;}
+      else if(act==="invasion"){
+        if(S.invasion){gmResult("攻村進行中，守住城門先，完咗先再觸發。",
+          "Serangan sedang berlangsung, pertahankan gerbang dulu.");return;}
+        closeModal();
+        if(S.region!=="home")travelTo("home");
+        setTimeout(()=>{if(!S.invasion&&S.started)startInvasion();},500);
+        toast(L("🛠️ 攻村即將來襲，冒險者守城門！","🛠️ Serangan segera datang, petualang jaga gerbang!"),4200);
+        log(L("🛠️ GM 觸發怪物攻村。","🛠️ GM memicu serangan monster."));
+        return;}
+      else if(act==="endInvasion"){
+        if(!S.invasion){gmResult("而家冇攻村，唔使結束。想試守村撳「即刻怪物攻村」。",
+          "Tidak ada serangan sekarang.");}
+        else{
+          let removed=0;
+          for(let i=monsters.length-1;i>=0;i--)
+            if(monsters[i].invader){monsters.splice(i,1);removed++;}
+          const goldBefore=S.gold;
+          endInvasion(true);
+          gmResult("攻村即刻結束（守住）：清走 "+removed+" 隻入侵怪，守村獎勵 +"+
+            (S.gold-goldBefore)+" 金，人氣 +2。而家可以傳送去各區。",
+            "Serangan diakhiri (menang): "+removed+" monster penyerang dibersihkan, hadiah +"+
+            (S.gold-goldBefore)+" emas.");}}
+      else if(act==="policy"){
+        if(policyPending){gmResult("市政牌已經開咗，揀咗先。","Kartu kebijakan sudah terbuka, pilih dulu.");return;}
+        closeModal();
+        setTimeout(()=>{if(!policyPending)openPolicy();},300);
+        return;}
+      else if(act==="festival"){
+        if(S.festival){gmResult("慶典進行中，夜晚有煙花，完咗先再搞。",
+          "Festival sedang berlangsung, ada kembang api malam ini.");return;}
+        const months=[2,5,8,11];
+        const m=months.find(x=>x>=S.month)||months[0];
+        if(m<S.month)S.year++;
+        S.month=m;S.day=2;S.dayT=.12;
+        delete S.festivalDone[S.year+"-"+S.month];
+        closeModal();
+        const ok=checkFestivalStart();
+        if(ok){toast(L("🛠️ 慶典開始！日期調到","🛠️ Festival dimulai! Tanggal diatur ke ")+gmDate(),4200);}
+        else{toast(L("🛠️ 慶典觸發失敗，日期已調到","🛠️ Festival gagal dipicu, tanggal ")+gmDate(),4200);}
+        try{updateHUD();}catch(e){}
+        return;}
+      else if(act==="ff"){
+        const days=Number(arg);
+        gmFastForward(days,
+          days===1?"過 1 日":days===3?"過 1 月":"過 1 年",
+          days===1?"Lewati 1 hari":days===3?"Lewati 1 bulan":"Lewati 1 tahun");}
+      else if(act==="lvAll"){gmLevelUp(()=>true,Number(arg),"全員升級","Semua naik level");}
+      else if(act==="lvAdv"){gmLevelUp(r=>ADVENTURER_JOBS.includes(r.job),Number(arg),
+        "冒險者升級","Petualang naik level");}
+      else if(act==="heal"){
+        residents.forEach(r=>{r.hp=r.maxhp;r.hunger=100;r.energy=100;r.sat=100;
+          burstShape(r.x,r.y-56,"heart","#ff8fb3",4,16);});
+        gmResult("全員 "+residents.length+" 人回滿：血、肚餓、精力、滿意度全部 100。",
+          "Semua "+residents.length+" warga pulih penuh: HP, lapar, energi, kepuasan 100.");}
+      else if(act==="hide"){
+        gmVisible=false;
+        try{localStorage.setItem(GM_KEY,"1");}catch(e){}
+        closeModal();
+        toast(L("🙈 GM測試員已隱藏。去「說明」頁最底可以重新顯示。",
+          "🙈 GM disembunyikan. Tampilkan lagi di bawah halaman Bantuan."),4600);
+        return;}
+      else if(act==="reset"){
+        if(!gmResetArm){
+          gmResetArm=true;
+          const btns=document.querySelectorAll("#modalBox button");
+          btns.forEach(b=>{if((b.getAttribute("onclick")||"").indexOf("reset")>=0){
+            b.textContent=L("⚠️ 真係重置？再撳一次確認（舊進度消失）",
+              "⚠️ Benar reset? Tekan sekali lagi (kemajuan hilang)");
+            b.style.background="linear-gradient(#ffb3a3,#ff7a5c)";}});
+          toast(L("⚠️ 再撳一次「重置」先真係開新局，唔撳就冇事。",
+            "⚠️ Tekan reset sekali lagi untuk benar-benar mulai baru."),4200);
+          return;}
+        gmResetArm=false;
+        if(typeof confirmNewGame==="function")confirmNewGame();
+        else location.reload();
+        return;}
+      else return;
+      openGM(); /* 留喺面板，頂部數字同結果即刻更新 */
+    }catch(err){
+      toast(L("🛠️ GM 出錯：","🛠️ GM error: ")+String(err&&err.message||err).slice(0,80),4600);
+      try{sfx.boing();}catch(e){}
+    }
+  };
+  window.gmToggle=function(show){
+    gmVisible=!!show;
+    try{localStorage.setItem(GM_KEY,gmVisible?"0":"1");}catch(e){}
+    closeModal();
+    toast(gmVisible
+      ?L("🛠️ GM測試員返嚟啦，企喺中央廣場，撳佢開面板。","🛠️ GM kembali di alun-alun pusat, ketuk untuk panel.")
+      :L("🙈 GM測試員已隱藏。","🙈 GM disembunyikan."),4200);
+  };
+  /* ---- 撳 GM 優先開面板 ---- */
+  const _handleTapGM=handleTap;
+  handleTap=function(wx,wy){
+    if(gmVisible&&S.started&&
+       Math.hypot(gmEnt.x-wx,gmEnt.y-34-wy)<54){
+      setMood(gmEnt,"🛠️💖",2.4);
+      openGM();
+      return;
+    }
+    _handleTapGM(wx,wy);
+  };
+  window.handleTap=handleTap;
+  /* ---- 畫 GM：跟地區企廣場，紫圈加名牌，一眼認到係測試員 ---- */
+  const _renderGM=render;
+  render=function(now){
+    _renderGM(now);
+    if(!gmVisible||!S.started)return;
+    try{
+      gmEnt.region=S.region;
+      const dt=Math.min(.05,Math.max(0,(now-gmLastNow)/1000));
+      gmLastNow=now;
+      gmEnt.animT+=dt;
+      if(gmEnt.moodT>0)gmEnt.moodT-=dt;
+      const s=viewScale();
+      const vx0=cam.x-120,vx1=cam.x+CW/s+120,vy0=cam.y-160,vy1=cam.y+CH/s+90;
+      if(gmEnt.x<vx0||gmEnt.x>vx1||gmEnt.y<vy0||gmEnt.y>vy1)return;
+      ctx.setTransform(DPR,0,0,DPR,0,0);
+      ctx.save();
+      ctx.translate(-cam.x*s,-cam.y*s);ctx.scale(s,s);
+      const pulse=1+Math.sin(now/380)*.08;
+      ctx.strokeStyle="rgba(150,80,220,.85)";ctx.lineWidth=3.5;
+      ctx.setLineDash([9,7]);ctx.lineDashOffset=-now/45;
+      ctx.beginPath();ctx.ellipse(gmEnt.x,gmEnt.y+3,34*pulse,11*pulse,0,0,7);ctx.stroke();
+      ctx.setLineDash([]);
+      drawResident(gmEnt,now);
+      const label="🛠️ "+gmName();
+      ctx.font="900 15px 'jf open 粉圓','PingFang TC','Microsoft JhengHei',sans-serif";
+      const w=ctx.measureText(label).width+22;
+      const lx=gmEnt.x-w/2,ly=gmEnt.y-122+Math.sin(now/520)*2.5;
+      ctx.fillStyle="rgba(90,40,160,.92)";
+      roundRect(lx,ly,w,24,12);ctx.fill();
+      ctx.strokeStyle="#ffd94d";ctx.lineWidth=2;ctx.stroke();
+      ctx.fillStyle="#ffffff";ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.fillText(label,gmEnt.x,ly+12.5);
+      ctx.restore();
+    }catch(e){}
+  };
+  window.render=render;
+  /* ---- 說明頁最底：GM 顯示／隱藏開關（正式版入口） ---- */
+  const _openHelpGM=openHelp;
+  openHelp=function(){
+    _openHelpGM();
+    const box=$("modalBox");if(!box||box.querySelector("#gmHelpToggle"))return;
+    const b=document.createElement("button");
+    b.id="gmHelpToggle";b.className="pbtn";
+    b.textContent=gmVisible
+      ?L("🙈 隱藏 GM測試員（正式版）","🙈 Sembunyikan GM (versi resmi)")
+      :L("🛠️ 顯示 GM測試員（試玩）","🛠️ Tampilkan GM (uji coba)");
+    b.addEventListener("click",()=>window.gmToggle(!gmVisible));
+    box.appendChild(b);
+  };
+  window.openHelp=openHelp;
+  const helpBtnGM=$("btnHelp");
+  if(helpBtnGM)helpBtnGM.onclick=()=>openHelp();
+  window.__avGM={get ent(){return gmEnt;},get visible(){return gmVisible;},
+    open:openGM,act:window.gmAct,toggle:window.gmToggle,
+    audit:function(){const t={x:Math.floor(gmEnt.x/TILE),y:Math.floor(gmEnt.y/TILE)};
+      return{visible:gmVisible,x:Math.round(gmEnt.x),y:Math.round(gmEnt.y),tile:t,
+        blocked:tileBlocked(t.x,t.y),region:S.region,started:S.started};}};
+})();
+
 init();
 </script>
 </body>
