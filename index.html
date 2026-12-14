@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
+<meta name="theme-color" content="#69a84b">
+<meta http-equiv="Cache-Control" content="no-cache">
 <link rel="icon" href="data:,">
 <title>冒險村新遊戲</title>
 <style>
@@ -690,50 +692,121 @@ body.portrait #r33Badge{max-width:40vw!important;font-size:11px!important;paddin
 }
 @media (prefers-reduced-motion:reduce){.pulseBtn,.newTopic{animation:none!important}}
 
-/* ===== 手機橫屏底部修復：高度跟實際可見範圍，底欄完整貼底唔切 =====
-   100dvh 喺旋轉／外殼上下欄遮擋時會大過可見高度，成版下移：
-   頂部露粉紅空位、底欄第二行俾畫面底切走。--app-h 由 JS 以
-   visualViewport 實際高度寫入；body 貼實四邊，地圖拎盡剩餘高度，
-   底欄永遠完整喺畫面入面。直屏排版不變，只係高度更準。 */
-html,body{height:var(--app-h,100dvh);overscroll-behavior:none}
-body{position:fixed;top:0;left:0;right:0;width:100%;height:var(--app-h,100dvh)}
+/* ===== 旋轉對齊 + 手機橫屏緊湊版面（直屏不變） =====
+   旋轉後 iOS 工具列／外殼會令可見範圍同版面錯位：頂部露粉紅空位、
+   底欄俾畫面底切走。JS 以 visualViewport 嘅實際位置同大小寫入
+   --app-top/left/w/h，body 貼實可見範圍四邊，旋轉即時重排唔等。
+   橫屏（844×390／926×428）：資源搬去頂部中央細條（JS 移入 #resStrip），
+   底欄只剩一行操作掣；建造卡一行橫向捲動細卡；目標／通知縮細。
+   地圖拎返大部分畫面。 */
+html,body{height:var(--app-h,100dvh);overscroll-behavior:none;background:#69a84b}
+body{position:fixed;top:var(--app-top,0px);left:var(--app-left,0px);right:auto;
+  width:var(--app-w,100%);height:var(--app-h,100dvh)}
 #wrap{flex:1 1 auto;min-height:0}
 #topbar,#bottombar{flex:0 0 auto}
+.modalBg{top:var(--app-top,0px);left:var(--app-left,0px);right:auto;bottom:auto;
+  width:var(--app-w,100%);height:var(--app-h,100dvh)}
+#resStrip{display:none}
+body.modal-open .toast{z-index:90!important} /* 失敗提示唔好俾彈窗遮住扮冇反應 */
 @media (orientation:landscape) and (max-height:500px){
-  /* 橫屏矮畫面（844×390／926×428）：dock 兩行壓薄，地圖填滿其餘 */
-  #topbar{gap:3px 4px;
-    padding:4px 6px calc(4px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-  #dateBox,#topbar .res{min-height:28px;font-size:11.5px;padding:1px 7px}
-  #hintBar{min-height:28px;font-size:11px;padding:1px 10px;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #topbar .tbtn{min-height:34px;font-size:12px;padding:2px 7px}
-  #btnPhoto,#btnHelp{flex-basis:40px}
-  #topStack{top:6px;left:6px}
+  /* 資源細條：頂部中央，唔佔底欄一行 */
+  #resStrip{position:absolute;top:5px;left:50%;transform:translateX(-50%);
+    z-index:11;display:flex;gap:3px;align-items:center;pointer-events:none;
+    max-width:52vw}
+  #resStrip #dateBox,#resStrip .res{flex:0 0 auto;min-height:26px;order:0;
+    display:inline-flex;align-items:center;font-size:11px;padding:1px 7px;
+    border-width:2px;white-space:nowrap}
+  #resStrip #dateBox{order:-1}
+  #bottombar,#bottombar:has(>#buildCards.open){height:0;min-height:0;padding:0;
+    border:none;background:none;box-shadow:none;overflow:visible}
+  /* 底欄一行緊湊：主功能拉闊、工具掣貼右，永遠唔摺第二行 */
+  #topbar{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
+    gap:4px;align-items:center;
+    padding:3px 6px calc(3px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #topbar::-webkit-scrollbar{display:none}
+  #topbar .spacer{display:none}
+  #hintBar{display:none!important} /* 引導改由目標卡＋toast 講，唔再佔一行 */
+  #topbar .tbtn{min-height:38px;font-size:12.5px;padding:2px 6px;white-space:nowrap}
+  #btnBuild{order:5}#btnAlchemy{order:6}#btnPeople{order:7}#btnQuest{order:8}
+  #btnPlay{order:9}#btnRegion{order:10}#btnSave{order:11}
+  #btnSpeed{order:12}#btnPause{order:13}#btnPhoto{order:14}#btnLang{order:15}
+  #btnSound{order:16}#btnHelp{order:17}
+  #btnBuild,#btnAlchemy,#btnPeople,#btnQuest,#btnPlay,#btnRegion{flex:1 1 0;min-width:0}
+  #btnSave{flex:1.15 1 0;min-width:0}
+  #btnSpeed,#btnPause,#btnPhoto,#btnLang,#btnSound,#btnHelp{flex:0 0 auto;min-width:38px}
+  #btnSpeed,#btnLang{min-width:46px}
+  /* 建造卡：一行橫向捲動細卡，唔再兩行網格佔半版 */
+  body #buildCards.open{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;
+    position:absolute!important;left:6px!important;right:6px!important;
+    bottom:calc(var(--dock-h,47px) + 4px);width:auto!important;max-width:none;
+    max-height:none;margin:0;gap:5px;padding:5px;z-index:45;
+    border-radius:16px;scrollbar-width:thin;overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;touch-action:pan-x}
+  body #buildCards.open::-webkit-scrollbar{height:4px}
+  body #buildCards.open::-webkit-scrollbar-thumb{background:#e87aa0;border-radius:99px}
+  #buildCards .bcard{flex:0 0 132px;width:132px;height:50px;min-height:50px;
+    grid-template-columns:22px 1fr;column-gap:4px;padding:3px 6px 3px 4px;
+    border-radius:13px}
+  #buildCards .bcard img{width:22px;height:22px}
+  #buildCards .bcard .nm{font-size:11px;line-height:1.15;
+    display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+  #buildCards .bcard .ct{font-size:10px;line-height:1.15}
+  #buildCards .bcard .tg{font-size:9.5px;line-height:1.15}
+  :lang(id) #buildCards .bcard{flex-basis:144px;width:144px}
+  /* 目標／通知／徽章縮細，唔遮地圖一大截 */
+  #topStack{top:5px;left:6px;gap:4px;max-width:min(260px,30vw)}
+  #objective{font-size:11px;line-height:1.35;padding:3px 10px;border-radius:14px;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  #objective.open{-webkit-line-clamp:unset;max-width:min(340px,44vw)}
+  #ticker{gap:3px}
+  .tick{font-size:10.5px;line-height:1.3;padding:1px 8px;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;display:block}
+  .toast{font-size:11.5px;padding:4px 10px;max-width:min(300px,34vw)}
+  #r33Badge{top:5px!important;right:6px!important;font-size:11px!important;
+    padding:2px 9px!important;max-width:24vw!important}
   .modal{max-height:calc(var(--app-h,100dvh) - 16px)}
-  #panel{max-height:calc(var(--app-h,100dvh) - 96px)}
-  body #buildCards.open{bottom:calc(82px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #panel{top:6px;max-height:calc(var(--app-h,100dvh) - var(--dock-h,47px) - 12px)}
+  body.modal-open .toast{bottom:calc(var(--dock-h,47px) + 8px)!important}
 }
 </style>
 <script>
-/* 實際可見高度鎖定：旋轉後 iOS 嘅 dvh／innerHeight 會遲更新，
-   用 visualViewport 寫 --app-h，底欄先唔會俾畫面底切走。 */
+/* 可見範圍對齊：旋轉／工具列收放後即時跟 visualViewport 實際位置同大小
+   重排 body，頂唔留空位、底欄完整貼底。旋轉後連續 1.6 秒逐幀校正，
+   唔等 iOS 遲更新嘅 dvh／innerHeight。 */
 (function(){
-  var root=document.documentElement;
+  var root=document.documentElement,raf=0,until=0;
+  function clampV(v,a,b){return Math.max(a,Math.min(b,v));}
   function fit(){
-    var ae=document.activeElement;
-    if(ae&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"))return; /* 鍵盤開住唔縮版面 */
     var vv=window.visualViewport;
-    var h=Math.min(window.innerHeight||0,(vv&&vv.height)?vv.height:Infinity);
-    if(h>0)root.style.setProperty("--app-h",Math.round(h)+"px");
-    if(window.scrollY)window.scrollTo(0,0);
+    var iw=window.innerWidth||0,ih=window.innerHeight||0;
+    var w=(vv&&vv.width)?Math.min(iw||vv.width,vv.width):iw;
+    var h=(vv&&vv.height)?Math.min(ih||vv.height,vv.height):ih;
+    if(w>0&&h>0){
+      w=Math.floor(w);h=Math.floor(h);
+      var left=vv?clampV(Math.round(vv.offsetLeft||0),0,Math.max(0,iw-w)):0;
+      var top=vv?clampV(Math.round(vv.offsetTop||0),0,Math.max(0,ih-h)):0;
+      root.style.setProperty("--app-w",w+"px");
+      root.style.setProperty("--app-h",h+"px");
+      root.style.setProperty("--app-left",left+"px");
+      root.style.setProperty("--app-top",top+"px");
+    }
+    if(window.scrollX||window.scrollY)window.scrollTo(0,0);
+    if(window.__avFitLayout){try{window.__avFitLayout();}catch(e){}}
   }
-  fit();
-  window.addEventListener("resize",fit);
-  window.addEventListener("orientationchange",function(){
-    fit();setTimeout(fit,60);setTimeout(fit,300);setTimeout(fit,700);
-  });
-  if(window.visualViewport)window.visualViewport.addEventListener("resize",fit);
-  window.addEventListener("pageshow",fit);
+  function burst(){
+    until=Date.now()+1600;
+    if(raf)return;
+    var step=function(){fit();raf=Date.now()<until?requestAnimationFrame(step):0;};
+    raf=requestAnimationFrame(step);
+  }
+  fit();burst();
+  window.addEventListener("resize",function(){fit();burst();});
+  window.addEventListener("orientationchange",function(){fit();burst();});
+  window.addEventListener("pageshow",function(){fit();burst();});
+  if(window.visualViewport){
+    window.visualViewport.addEventListener("resize",function(){fit();burst();});
+    window.visualViewport.addEventListener("scroll",fit);
+  }
 })();
 </script>
 </head>
@@ -61844,6 +61917,211 @@ window.__avGear={JOB_GEAR,fixEquipForJob,fixResidentGear,normalizeAllGear,jobRan
   window.__flowStage={applyEntrances,alOpen,playOpen,peopleOpen};
 })();
 
+
+/* ===== 橫屏緊湊：資源上頂部細條，底欄一行；轉返直屏搬返原位 ===== */
+(function(){
+  var strip=null,inStrip=false,lastDockH=0;
+  function compact(){return window.innerWidth>window.innerHeight&&window.innerHeight<=500;}
+  function move(){
+    var top=$("topbar");if(!top)return;
+    if(!strip){
+      strip=document.createElement("div");strip.id="resStrip";
+      strip.setAttribute("aria-label",L("日期與資源","Tanggal dan sumber daya"));
+      document.body.appendChild(strip);
+    }
+    var items=[$("dateBox")].concat(Array.prototype.slice.call(document.querySelectorAll(".res")));
+    if(compact()&&!inStrip){
+      items.forEach(function(el){if(el)strip.appendChild(el);});
+      inStrip=true;
+    }else if(!compact()&&inStrip){
+      var hint=$("hintBar");
+      items.forEach(function(el){if(el)top.insertBefore(el,hint||null);});
+      inStrip=false;
+    }
+    var dockH=top.offsetHeight;
+    if(dockH&&dockH!==lastDockH){
+      lastDockH=dockH;
+      document.documentElement.style.setProperty("--dock-h",dockH+"px");
+    }
+  }
+  window.__avFitLayout=move;
+  move();
+  window.addEventListener("resize",move);
+  window.addEventListener("orientationchange",function(){
+    move();setTimeout(move,60);setTimeout(move,300);setTimeout(move,700);
+  });
+  if(window.visualViewport)window.visualViewport.addEventListener("resize",move);
+  /* 橫屏提示行收起：開建造／揀卡即刻 toast 講下一步，唔好撳完冇反應 */
+  var buildBtn=$("btnBuild");
+  if(buildBtn)buildBtn.addEventListener("click",function(){
+    if(!compact())return;
+    setTimeout(function(){
+      var c=$("buildCards");
+      if(c&&c.classList.contains("open"))
+        toast(L("左右掃揀建築卡，再點地圖發光空地起樓。",
+          "Geser untuk pilih kartu bangunan, lalu ketuk lahan kosong bercahaya."),2600);
+    },0);
+  });
+  var cards=$("buildCards");
+  if(cards)cards.addEventListener("click",function(e){
+    if(!compact())return;
+    var card=e.target&&e.target.closest?e.target.closest(".bcard"):null;
+    if(!card)return;
+    setTimeout(function(){
+      if(buildSel&&card.dataset.type===buildSel)
+        toast(L("已揀「"+bName(buildSel)+"」，點地圖發光空地放置。",
+          "Dipilih, ketuk lahan kosong bercahaya untuk membangun."),2800);
+    },0);
+  });
+
+  /* ===== 存檔／讀檔／開新遊戲：撳完必有結果，失敗講明原因 =====
+     舊病因：讀檔失敗 toast 俾彈窗遮住（z-index 低過彈窗）扮冇反應；
+     開新遊戲清完本地存檔 reload，離開頁面自動存檔又將舊進度寫返，
+     舊局復活扮冇反應。修法：讀檔自己包 try，成功強制關窗入村出提示，
+     失敗喺面板頂寫明原因＋toast 浮喺彈窗上面；開新遊戲先停自動存檔
+     （S.started=false）先清檔 reload，舊進度唔會復活。 */
+  function showSaveError(msg){
+    var box=$("modalBox");
+    if(box){
+      var d=box.querySelector("#saveLoadError");
+      if(!d){
+        d=document.createElement("div");d.id="saveLoadError";
+        d.className="saveStatus warn";
+        var h=box.querySelector("h2");
+        if(h&&h.nextSibling)box.insertBefore(d,h.nextSibling);
+        else box.insertBefore(d,box.firstChild);
+      }
+      d.textContent="⚠️ "+msg;
+      box.scrollTop=0;
+    }
+    toast("⚠️ "+(msg.length>64?msg.slice(0,64)+"…":msg),5600);
+    try{sfx.boing();}catch(e){}
+  }
+  function enterLoaded(msg){
+    policyPending=false;S.paused=false;S.started=true;modalOpen=false;
+    var bg=$("modalBg");if(bg)bg.classList.remove("open");
+    document.body.classList.remove("modal-open");
+    try{layoutBars();resize();}catch(e){}
+    try{updateHUD();refreshStaticUI();}catch(e){}
+    toast(msg,3800);
+    try{sfx.good();}catch(e){}
+    try{log(msg);}catch(e){}
+  }
+  function loadSnap(snap,labelZh,labelId){
+    if(!snap){
+      showSaveError(L(labelZh+"係空嘅，冇嘢讀。先撳「存檔」存入進度，或者試其他存檔位。",
+        labelId+" kosong, tidak ada yang dimuat. Simpan dulu atau coba slot lain."));
+      return false;
+    }
+    try{deserialize(snap);}
+    catch(e){
+      showSaveError(L(labelZh+"讀取失敗：存檔資料損壞或版本唔夾（"+
+        String(e&&e.message||e).slice(0,80)+"）。唔好刪住呢格，試自動存檔或者存檔碼讀檔。",
+        labelId+" gagal dimuat: data rusak atau versi tidak cocok ("+
+        String(e&&e.message||e).slice(0,80)+"). Jangan hapus slot ini, coba simpanan otomatis atau kode simpan."));
+      return false;
+    }
+    enterLoaded(L("📂 已讀取"+labelZh+"，繼續經營！","📂 "+labelId+" dimuat, lanjut mengelola!"));
+    if(window.__avAutoSave&&window.__avAutoSave.saveNow)
+      try{window.__avAutoSave.saveNow();}catch(e){}
+    return true;
+  }
+  slotLoad=function(i){
+    var sl=saveSlots[i];
+    loadSnap(sl?sl.snap:null,"存檔位 "+(i+1),"Slot "+(i+1));
+  };
+  window.slotLoad=slotLoad;
+  autoLoad=function(){loadSnap(autoSaveSnap,"自動存檔","Simpanan otomatis");};
+  window.autoLoad=autoLoad;
+  loadSave=function(){
+    var t=$("saveCode");
+    var raw=t?t.value.trim():"";
+    if(!raw){
+      showSaveError(L("存檔碼係空嘅，貼返存檔碼入上面格仔先讀到。",
+        "Kode simpan kosong, tempel kode simpan di kotak atas dulu."));
+      return;
+    }
+    var json;
+    try{json=raw.charAt(0)==="{"?raw:decodeURIComponent(escape(atob(raw)));}
+    catch(e){
+      showSaveError(L("存檔碼唔正確：解唔開，檢查有冇貼漏字元再試。",
+        "Kode simpan salah: tidak bisa dibuka, periksa apakah ada karakter yang hilang."));
+      return;
+    }
+    loadSnap(json,"存檔碼","Kode simpan");
+  };
+  window.loadSave=loadSave;
+  var _slotSavePrev=slotSave;
+  slotSave=function(i){
+    try{_slotSavePrev(i);}
+    catch(e){
+      showSaveError(L("存入存檔位 "+(i+1)+" 失敗："+String(e&&e.message||e).slice(0,80)+
+        "。可以改用下面存檔碼複製保存。",
+        "Gagal menyimpan ke slot "+(i+1)+": "+String(e&&e.message||e).slice(0,80)+
+        ". Salin kode simpan di bawah sebagai cadangan."));
+    }
+  };
+  window.slotSave=slotSave;
+  var _slotDeletePrev=slotDelete;
+  slotDelete=function(i){
+    var had=!!saveSlots[i];
+    try{_slotDeletePrev(i);}
+    catch(e){
+      showSaveError(L("刪除存檔位 "+(i+1)+" 失敗："+String(e&&e.message||e).slice(0,80),
+        "Gagal menghapus slot "+(i+1)+": "+String(e&&e.message||e).slice(0,80)));
+      return;
+    }
+    toast(had?L("🗑️ 已刪除存檔位 "+(i+1),"🗑️ Slot "+(i+1)+" dihapus")
+             :L("存檔位 "+(i+1)+" 本來就係空嘅","Slot "+(i+1)+" memang kosong"),3200);
+  };
+  window.slotDelete=slotDelete;
+  var _newGamePrev=newGame;
+  newGame=function(){
+    try{_newGamePrev();}
+    catch(e){
+      showSaveError(L("開唔到開新遊戲確認："+String(e&&e.message||e).slice(0,80),
+        "Tidak bisa membuka konfirmasi permainan baru: "+String(e&&e.message||e).slice(0,80)));
+      return;
+    }
+    var box=$("modalBox");if(box)box.scrollTop=0;
+  };
+  window.newGame=newGame;
+  window.confirmNewGame=function(){
+    /* 先停自動存檔，reload 離開嗰下唔會將舊進度寫返本地 */
+    S.started=false;S.paused=false;policyPending=false;modalOpen=false;
+    autoSaveSnap=null;autoSaveMeta=null;
+    saveSlots[0]=saveSlots[1]=saveSlots[2]=null;
+    try{localStorage.removeItem("adventureVillageSaveV1");}catch(e){}
+    toast(L("🆕 已清除舊進度，重新開始…","🆕 Kemajuan lama dihapus, mulai ulang…"),2600);
+    setTimeout(function(){location.reload();},350);
+  };
+  window.showIntroFresh=function(){
+    try{
+      /* 用最新版 showIntro（連村長改名換外觀＋開始掣吸底），
+         暫時收起自動存檔先唔會彈返「搵到上次進度」 */
+      var keepSnap=autoSaveSnap;
+      autoSaveSnap=null;
+      try{showIntro();}finally{autoSaveSnap=keepSnap;}
+      var box=$("modalBox");
+      if(box){
+        /* 原版開場冇吸底標記，橫屏開始掣沉底似冇反應：補返 data-start */
+        box.querySelectorAll("button").forEach(function(b){
+          var oc=b.getAttribute("onclick")||"";
+          if(oc.indexOf("startGame")>=0||oc.indexOf("continueGame")>=0)
+            b.setAttribute("data-start","1");
+        });
+        box.scrollTop=0;
+      }
+      toast(L("🆕 開新遊戲：改名換外觀，撳「開始做村長」入村。",
+        "🆕 Permainan baru: ganti nama dan penampilan, tekan mulai untuk masuk desa."),3600);
+    }catch(e){
+      showSaveError(L("開新遊戲失敗："+String(e&&e.message||e).slice(0,80)+
+        "。可以撳「繼續遊戲」返舊進度。",
+        "Permainan baru gagal: "+String(e&&e.message||e).slice(0,80)+
+        ". Tekan lanjut untuk kembali ke kemajuan lama."));
+    }
+  };
+})();
 
 init();
 </script>
