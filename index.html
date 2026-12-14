@@ -825,7 +825,7 @@ body.modal-open .toast{z-index:90!important} /* 失敗提示唔好俾彈窗遮�
   <button class="tbtn" id="btnQuest">🎯 任務</button>
   <button class="tbtn" id="btnPlay">🎪 玩樂</button>
   <button class="tbtn" id="btnRegion" style="display:none">🗻 雪山</button>
-  <button class="tbtn" id="btnSpeed" aria-label="遊戲速度">▶ 1倍</button>
+  <button class="tbtn" id="btnSpeed" aria-label="遊戲速度">▶ 0.5倍</button>
   <button class="tbtn" id="btnPause" aria-label="暫停遊戲">⏸</button>
   <button class="tbtn" id="btnPhoto" aria-label="合照">📸</button>
   <button class="tbtn" id="btnLang" aria-label="切換語言">🌐 ID</button>
@@ -1162,23 +1162,23 @@ MON_TYPES.forEach(m=>loadImg("m_"+m,"assets/m/"+m+".png"));
 
 /* ============ 建築定義 ============ */
 const BUILDINGS={
- inn:{name:"旅館",img:"inn",cost:300,upkeep:8,tag:"療癒",desc:"冒險者瞓覺回體力，夜晚燈火最旺。"},
- food:{name:"食店",img:"market_stall_fruit",cost:180,upkeep:5,tag:"美食",desc:"賣熱食，肚餓嘅居民會嚟幫襯，食完即刻回魂。"},
- weapon:{name:"武器店",img:"shop_smithy_sign",cost:260,upkeep:7,tag:"勇武",desc:"賣武器，冒險者有錢就會換勁啲嘅。"},
- armor:{name:"防具店",img:"house_large_blue",cost:260,upkeep:7,tag:"勇武",desc:"賣防具，捱打都冇咁痛。"},
- smith:{name:"鐵匠鋪",img:"house_small_red",cost:320,upkeep:9,tag:"鍛造",star:2,desc:"拾荒材料送嚟呢度，仲可以修理裝備。"},
- talisman:{name:"符咒店",img:"shop_potions",cost:300,upkeep:8,tag:"魔法",star:2,desc:"賣符咒藥水，魔法師最愛。"},
- clinic:{name:"跌打館",img:"chapel",cost:280,upkeep:8,tag:"療癒",desc:"殘血冒險者返嚟敷藥回血。"},
- dojo:{name:"武館",img:"barn",cost:340,upkeep:10,tag:"勇武",star:2,desc:"訓練升級，練到身水身汗；起喺橋邊，攻村時守衛更勁。"},
- farm:{name:"農田",img:"crop",cost:150,upkeep:3,tag:"自然",desc:"農家種菜，供應食店，賣菜賺錢。"},
- bakery:{name:"麵包店",img:"shop_bakery",cost:200,upkeep:5,tag:"美食",desc:"新鮮麵包，滿意度上升。"},
- flower:{name:"花店",img:"market_stall_green",cost:170,upkeep:4,tag:"慶典",star:2,desc:"鮮花令全村心情好，人氣上升。"},
- alchemy:{name:"煉金鍋工坊",img:"house_small_green",cost:450,upkeep:12,tag:"魔法",star:3,desc:"煉金鍋所在地，合成效率提升。"},
- stage:{name:"慶典舞台",img:"market_stall_bread",cost:0,upkeep:10,tag:"慶典",special:true,desc:"煉金合成嘅特殊建築，夜市慶典人氣爆棚。"},
- onsen:{name:"溫泉旅館",img:"house_large_red",cost:0,upkeep:12,tag:"療癒",special:true,desc:"煉金合成嘅特殊建築，回血回體一流。"},
- godforge:{name:"神兵工坊",img:"shop_smithy_sign",cost:0,upkeep:14,tag:"鍛造",fusion:true,desc:"武器店＋鐵匠鋪＋符咒店合體！自動鍛造高品質裝備出售。"},
- feast:{name:"慶典食堂",img:"inn",cost:0,upkeep:12,tag:"美食",fusion:true,desc:"食店＋麵包店＋花店合體！全村消費同滿意度大升。"},
- spa:{name:"溫泉療癒館",img:"chapel",cost:0,upkeep:12,tag:"療癒",fusion:true,desc:"旅館＋跌打館＋花店合體！回血速度翻倍。"},
+ inn:{name:"旅館",img:"inn",cost:360,upkeep:10,tag:"療癒",desc:"冒險者瞓覺回體力，夜晚燈火最旺。"},
+ food:{name:"食店",img:"market_stall_fruit",cost:220,upkeep:7,tag:"美食",desc:"賣熱食，肚餓嘅居民會嚟幫襯，食完即刻回魂。"},
+ weapon:{name:"武器店",img:"shop_smithy_sign",cost:320,upkeep:9,tag:"勇武",desc:"賣武器，冒險者有錢就會換勁啲嘅。"},
+ armor:{name:"防具店",img:"house_large_blue",cost:320,upkeep:9,tag:"勇武",desc:"賣防具，捱打都冇咁痛。"},
+ smith:{name:"鐵匠鋪",img:"house_small_red",cost:400,upkeep:12,tag:"鍛造",star:2,desc:"拾荒材料送嚟呢度，仲可以修理裝備。"},
+ talisman:{name:"符咒店",img:"shop_potions",cost:380,upkeep:11,tag:"魔法",star:2,desc:"賣符咒藥水，魔法師最愛。"},
+ clinic:{name:"跌打館",img:"chapel",cost:350,upkeep:10,tag:"療癒",desc:"殘血冒險者返嚟敷藥回血。"},
+ dojo:{name:"武館",img:"barn",cost:430,upkeep:13,tag:"勇武",star:2,desc:"訓練升級，練到身水身汗；起喺橋邊，攻村時守衛更勁。"},
+ farm:{name:"農田",img:"crop",cost:180,upkeep:4,tag:"自然",desc:"農家種菜，供應食店，賣菜賺錢。"},
+ bakery:{name:"麵包店",img:"shop_bakery",cost:240,upkeep:6,tag:"美食",desc:"新鮮麵包，滿意度上升。"},
+ flower:{name:"花店",img:"market_stall_green",cost:210,upkeep:6,tag:"慶典",star:2,desc:"鮮花令全村心情好，人氣上升。"},
+ alchemy:{name:"煉金鍋工坊",img:"house_small_green",cost:560,upkeep:15,tag:"魔法",star:3,desc:"煉金鍋所在地，合成效率提升。"},
+ stage:{name:"慶典舞台",img:"market_stall_bread",cost:0,upkeep:12,tag:"慶典",special:true,desc:"煉金合成嘅特殊建築，夜市慶典人氣爆棚。"},
+ onsen:{name:"溫泉旅館",img:"house_large_red",cost:0,upkeep:14,tag:"療癒",special:true,desc:"煉金合成嘅特殊建築，回血回體一流。"},
+ godforge:{name:"神兵工坊",img:"shop_smithy_sign",cost:0,upkeep:18,tag:"鍛造",fusion:true,desc:"武器店＋鐵匠鋪＋符咒店合體！自動鍛造高品質裝備出售。"},
+ feast:{name:"慶典食堂",img:"inn",cost:0,upkeep:15,tag:"美食",fusion:true,desc:"食店＋麵包店＋花店合體！全村消費同滿意度大升。"},
+ spa:{name:"溫泉療癒館",img:"chapel",cost:0,upkeep:15,tag:"療癒",fusion:true,desc:"旅館＋跌打館＋花店合體！回血速度翻倍。"},
  snowspa:{name:"雪山溫泉館",img:"house_large_red",cost:520,upkeep:14,tag:"療癒",region:"snow",desc:"雪地入面嘅露天溫泉，浸完回血回體全滿，仲有溫泉蛋食。"},
  snowinn:{name:"雪屋旅館",img:"house_small_blue",cost:380,upkeep:10,tag:"療癒",region:"snow",desc:"冰磚砌嘅雪屋，入面暖笠笠。提供床位俾新居民同旅客。"},
  snowgear:{name:"雪具店",img:"shop_smithy_sign",cost:420,upkeep:11,tag:"勇武",region:"snow",desc:"賣雪山裝備同防寒武器，冒險者打雪怪之前必嚟補給。"},
@@ -1389,14 +1389,14 @@ const MON_DEX_ORDER=[...WILD_MONSTERS,"ogre","golem","lich","slime_king",
 const ELEM_AFFIX={fire:"火焰",ice:"寒冰",thunder:"雷電",dark:"暗影"};
 /* ============ 市政牌 ============ */
 const POLICIES=[
- {id:"night",icon:"🏮",name:"夜市經濟",desc:"本月消費金額＋60%，人氣＋2。",cost:80},
- {id:"bounty",icon:"💰",name:"重金懸賞",desc:"本月每殺一隻怪，村庫獎勵冒險者，佢哋更積極出城。",cost:120},
- {id:"festival",icon:"🎆",name:"慶典月",desc:"即刻人氣＋7，全村滿意度大升，消費＋30%。",cost:150},
- {id:"martial",icon:"🛡️",name:"戒嚴令",desc:"本月冒險者留守村莊，攻村防禦大升，但消費－30%。",cost:60},
- {id:"demolish",icon:"🏚️",name:"拆遷重建",desc:"即刻得到補償金 300，人氣－6。拆樓退款加倍（本月）。",cost:0},
- {id:"tax",icon:"🧾",name:"加徵商稅",desc:"即刻收稅 240 金，但滿意度下降。",cost:0},
- {id:"feast",icon:"🍲",name:"村長請食飯",desc:"全村食飽飽，滿意度＋15，人氣＋4。",cost:100},
- {id:"recruit",icon:"📣",name:"招募宣傳",desc:"派傳單去隔籬村，人氣＋6，新冒險者更想嚟。",cost:90},
+ {id:"night",icon:"🏮",name:"夜市經濟",desc:"本月消費金額＋45%，人氣＋1。",cost:120},
+ {id:"bounty",icon:"💰",name:"重金懸賞",desc:"本月每殺一隻怪，村庫獎勵冒險者，佢哋更積極出城。",cost:180},
+ {id:"festival",icon:"🎆",name:"慶典月",desc:"即刻人氣＋3，全村滿意度大升，消費＋20%。",cost:240},
+ {id:"martial",icon:"🛡️",name:"戒嚴令",desc:"本月冒險者留守村莊，攻村防禦大升，但消費－30%。",cost:100},
+ {id:"demolish",icon:"🏚️",name:"拆遷重建",desc:"即刻得到補償金 180，人氣－6。拆樓退款加倍（本月）。",cost:0},
+ {id:"tax",icon:"🧾",name:"加徵商稅",desc:"即刻收稅 160 金，但滿意度下降。",cost:0},
+ {id:"feast",icon:"🍲",name:"村長請食飯",desc:"全村食飽飽，滿意度＋15，人氣＋2。",cost:160},
+ {id:"recruit",icon:"📣",name:"招募宣傳",desc:"派傳單去隔籬村，人氣＋3，新冒險者更想嚟。",cost:150},
  {id:"snowtour",icon:"🗻",name:"雪山旅遊推廣",desc:"第二年限定：人氣＋5，本月雪山擊殺額外掉材料，雪山消費＋30%。",cost:140,year2:true},
  {id:"snowtrade",icon:"❄️",name:"雪山貿易線",desc:"第二年限定：即刻冰元素＋1，每日雪山商隊送 2 材料入倉。",cost:110,year2:true},
  {id:"festparade",icon:"🎪",name:"慶典巡遊",desc:"第二年限定：人氣＋4、消費＋20%，本月慶典額外多 1 枚紀念幣。",cost:130,year2:true},
@@ -1408,10 +1408,10 @@ const POLICIES=[
 ];
 /* ============ 遊戲狀態 ============ */
 const S={
- gold:900,pop:18,star:1,materials:6,knowledge:2,foodStock:20,
+ gold:750,pop:12,star:1,materials:4,knowledge:2,foodStock:20,
  elements:{fire:0,ice:0,thunder:0,dark:0},
  year:1,month:1,day:1,dayT:.12, // dayT 0..1 對應 06:00..24:00
- speed:1,paused:false,started:false,over:false,
+ speed:.5,paused:false,started:false,over:false, // 預設慢速0.5倍（舊預設1倍太快）；玩家可撳速度掣加速1/2/3倍，暫停照舊
  policy:null,policyMods:{spend:1,defense:0,bounty:0,demolish:1,stayHome:false,snowLoot:0,festCoin:0,housing:0,recruit:0,family:0,snowTrade:0},
  invasion:null,kills:0,built:0,synths:0,sales:0,talks:0,
  unlockedSpecial:{stage:false,onsen:false},fusionDone:{},
@@ -2577,35 +2577,35 @@ const CORE_QUEST={
  "阿珍":{desc:"村庫金錢達到 2000",check:()=>S.gold>=2000,reward:"阿珍理財術：每日維護費減半"},
 };
 const QUESTS=[
-{desc:"起 1 間新建築（撳「建造」揀卡，再點發光空地）",check:()=>S.built>=1,prog:()=>[Math.min(S.built,1),1],reward:[60,1],
+{desc:"起 1 間新建築（撳「建造」揀卡，再點發光空地）",check:()=>S.built>=1,prog:()=>[Math.min(S.built,1),1],reward:[30,1],
 hint:["推薦先起防具店或麵包店，平靚正。","Disarankan bangun Toko Zirah atau Toko Roti dulu, murah dan bagus."]},
-{desc:"點一位居民傾偈，了解佢嘅個性",check:()=>S.talks>=1,prog:()=>[Math.min(S.talks,1),1],reward:[40,2],
+{desc:"點一位居民傾偈，了解佢嘅個性",check:()=>S.talks>=1,prog:()=>[Math.min(S.talks,1),1],reward:[20,1],
 hint:["點地圖上任何 Q 版居民，揀「傾偈」。核心同伴有專屬劇情。","Ketuk warga chibi mana pun di peta, pilih Ngobrol. Teman inti punya cerita khusus."]},
-{desc:"冒險者累計擊殺 5 隻怪物",check:()=>S.kills>=5,prog:()=>[Math.min(S.kills,5),5],reward:[80,1],
+{desc:"冒險者累計擊殺 5 隻怪物",check:()=>S.kills>=5,prog:()=>[Math.min(S.kills,5),5],reward:[40,1],
 hint:["冒險者會自動出城打怪，你負責起好食店同跌打館支援佢哋。","Petualang otomatis berburu; tugasmu menyiapkan warung dan klinik untuk mereka."]},
-{desc:"起防具店或麵包店，補齊村莊功能",check:()=>hasBuilding("armor")||hasBuilding("bakery"),reward:[100,2],
+{desc:"起防具店或麵包店，補齊村莊功能",check:()=>hasBuilding("armor")||hasBuilding("bakery"),reward:[50,1],
 hint:["防具店令冒險者捱打冇咁痛；麵包店令全村心情好。","Toko Zirah membuat petualang lebih tahan pukul; Toko Roti menaikkan mood desa."]},
-{desc:"賣出 3 件裝備（武器店／防具店）",check:()=>S.sales>=3,prog:()=>[Math.min(S.sales,3),3],reward:[120,2],
+{desc:"賣出 3 件裝備（武器店／防具店）",check:()=>S.sales>=3,prog:()=>[Math.min(S.sales,3),3],reward:[60,1],
 hint:["冒險者有錢就會自動買勁啲嘅裝備，村庫就會有收入。","Petualang yang punya uang otomatis membeli perlengkapan lebih kuat, kas desa dapat pemasukan."]},
-{desc:"升到二星（人氣＋建築數量＋特徵種類）",check:()=>S.star>=2,reward:[200,3],
+{desc:"升到二星（人氣＋建築＋特徵＋村庫儲備）",check:()=>S.star>=2,reward:[120,2],
 hint:["點左上目標卡睇升星條件。起唔同特徵嘅建築（美食、勇武、療癒…）先升得快。","Ketuk kartu tujuan di kiri atas untuk syarat naik bintang. Bangun gedung dengan ciri berbeda agar cepat naik."]},
-{desc:"用煉金鍋熔煉 1 次（5 材料換元素）",check:()=>S.synths>=1,prog:()=>[Math.min(S.synths,1),1],reward:[100,1],
+{desc:"用煉金鍋熔煉 1 次（5 材料換元素）",check:()=>S.synths>=1,prog:()=>[Math.min(S.synths,1),1],reward:[60,1],
 hint:["撳下面「煉金鍋」，揀想要嘅元素熔煉。材料由拾荒者搬返嚟。","Tekan Alkimia di bawah, pilih elemen yang diinginkan untuk dilebur. Bahan dibawa pemulung."]},
-{desc:"起武館或鐵匠鋪（二星解鎖）",check:()=>hasBuilding("dojo")||hasBuilding("smith"),reward:[150,2],
+{desc:"起武館或鐵匠鋪（二星解鎖）",check:()=>hasBuilding("dojo")||hasBuilding("smith"),reward:[90,1],
 hint:["武館訓練升級；鐵匠鋪收材料兼修理裝備。起喺武器店附近，之後合體用得著。","Dojo untuk latihan naik level; Pandai Besi menerima bahan dan memperbaiki perlengkapan. Bangun dekat Toko Senjata untuk gabungan nanti."]},
-{desc:"煉金鍋累計使用 4 次，合成裝備賺錢",check:()=>S.synths>=4,prog:()=>[Math.min(S.synths,4),4],reward:[180,2],
+{desc:"煉金鍋累計使用 4 次，合成裝備賺錢",check:()=>S.synths>=4,prog:()=>[Math.min(S.synths,4),4],reward:[110,1],
 hint:["1 元素＋4 知識合成高品質裝備，賣俾冒險者賺大錢。","1 elemen + 4 ilmu mensintesis perlengkapan berkualitas tinggi untuk dijual mahal ke petualang."]},
-{desc:"觸發 1 次建築合體（三間指定建築相鄰）",check:()=>Object.keys(S.fusionDone).length>=1,reward:[300,4],
+{desc:"觸發 1 次建築合體（三間指定建築相鄰）",check:()=>Object.keys(S.fusionDone).length>=1,reward:[180,2],
 hint:["武器店＋鐵匠鋪＋符咒店相鄰＝神兵工坊；食店＋麵包店＋花店＝慶典食堂；旅館＋跌打館＋花店＝溫泉療癒館。","Toko Senjata + Pandai Besi + Toko Jimat berdekatan = Bengkel Senjata Dewa; Warung + Toko Roti + Toko Bunga = Kantin Festival; Penginapan + Klinik + Toko Bunga = Spa Penyembuhan."]},
-{desc:"守住一次怪物攻村（每季一次）",check:()=>!!S.invasionWon,reward:[300,4],
+{desc:"守住一次怪物攻村（每季一次）",check:()=>!!S.invasionWon,reward:[180,2],
 hint:["攻村前起武館、俾冒險者買好裝備。怪物會衝橋入村拆建築，守住城門！","Sebelum serangan, bangun dojo dan biarkan petualang membeli perlengkapan bagus. Monster menyeberangi jembatan untuk merusak bangunan, jaga gerbang!"]},
-{desc:"升到三星，解鎖煉金鍋工坊",check:()=>S.star>=3,reward:[350,4],
+{desc:"升到三星，解鎖煉金鍋工坊",check:()=>S.star>=3,reward:[220,2],
 hint:["人氣靠滿意度、慶典同市政牌慢慢累積，唔好心急，穩步經營。","Popularitas naik dari kepuasan, festival, dan kartu kebijakan. Santai saja, kelola dengan stabil."]},
-{desc:"馴服 1 隻怪物做伙伴",check:()=>pets.length>=1||Object.values(S.monDex).some(r=>r.tamed>0),reward:[200,3],
+{desc:"馴服 1 隻怪物做伙伴",check:()=>pets.length>=1||Object.values(S.monDex).some(r=>r.tamed>0),reward:[120,2],
 hint:["馴獸師阿獸會自動收服殘血怪物。俾佢買好裝備，佢先夠膽埋身。","Penjinak A-Shou otomatis menjinakkan monster sekarat. Beri dia perlengkapan bagus agar berani mendekat."]},
-{desc:"升到四星",check:()=>S.star>=4,reward:[500,5],
+{desc:"升到四星",check:()=>S.star>=4,reward:[320,3],
 hint:["建築可以升級（點建築揀升級），收入同效果都升。記得留錢俾維護費。","Bangunan bisa ditingkatkan (ketuk bangunan lalu Tingkatkan), pemasukan dan efek naik. Sisakan uang untuk biaya rawat."]},
-{desc:"升到五星，成為傳說冒險城鎮！",check:()=>S.star>=5,reward:[1000,8],
+{desc:"升到五星，成為傳說冒險城鎮！",check:()=>S.star>=5,reward:[600,4],
 hint:["集齊七種特徵、人氣爆棚、建築成林——隔籬村已經開始眼紅。","Kumpulkan tujuh ciri, popularitas memuncak, bangunan di mana-mana — desa sebelah sudah iri."]},
 ];
 function makeResidentObject(name,job,core,trait,x,y,opts){
@@ -3087,14 +3087,14 @@ function sweepLoots(gdt){ // 保底清理：太耐未執，回收隊送入倉，
   }
 }
 const POLICY_ID={
- night:["Ekonomi Pasar Malam","Belanja bulan ini +60%, popularitas perlahan naik."],
+ night:["Ekonomi Pasar Malam","Belanja bulan ini +45%, popularitas +1."],
  bounty:["Hadiah Besar","Setiap monster yang dibunuh bulan ini dapat hadiah dari kas desa, petualang makin rajin keluar."],
- festival:["Bulan Festival","Popularitas langsung +7, kepuasan desa naik besar, belanja +30%."],
+ festival:["Bulan Festival","Popularitas langsung +3, kepuasan desa naik besar, belanja +20%."],
  martial:["Jam Malam Ketat","Petualang menjaga desa bulan ini, pertahanan serangan naik besar, tapi belanja -30%."],
- demolish:["Bongkar Bangun Ulang","Langsung dapat kompensasi 300, popularitas -6. Pengembalian bongkar bangunan dua kali lipat bulan ini."],
- tax:["Pajak Dagang Naik","Langsung pungut pajak 240 emas, tapi kepuasan turun."],
- feast:["Kepala Desa Traktir","Semua kenyang, kepuasan +15, popularitas +4."],
- recruit:["Promosi Rekrutmen","Sebar brosur ke desa sebelah, popularitas +6, petualang baru makin ingin datang."],
+ demolish:["Bongkar Bangun Ulang","Langsung dapat kompensasi 180, popularitas -6. Pengembalian bongkar bangunan dua kali lipat bulan ini."],
+ tax:["Pajak Dagang Naik","Langsung pungut pajak 160 emas, tapi kepuasan turun."],
+ feast:["Kepala Desa Traktir","Semua kenyang, kepuasan +15, popularitas +2."],
+ recruit:["Promosi Rekrutmen","Sebar brosur ke desa sebelah, popularitas +3, petualang baru makin ingin datang."],
  snowtour:["Promosi Wisata Gunung Salju","Khusus tahun kedua: popularitas +5, bunuhan salju bulan ini menjatuhkan bahan ekstra, belanja salju +30%."],
  snowtrade:["Jalur Dagang Gunung Salju","Khusus tahun kedua: elemen es +1 langsung, karavan salju mengirim 2 bahan ke gudang tiap hari."],
  festparade:["Parade Festival","Khusus tahun kedua: popularitas +4, belanja +20%, festival bulan ini dapat 1 koin ekstra."],
@@ -3399,15 +3399,17 @@ const hasBuilding=t=>plots.some(p=>p.type===t);
 const traitPoints=()=>{const m={};plotSets.home.forEach(p=>{if(p.type)m[BUILDINGS[p.type].tag]=(m[BUILDINGS[p.type].tag]||0)+1;});return m;};
 const traitTotal=()=>Object.values(traitPoints()).reduce((a,b)=>a+b,0);
 const traitVariety=()=>Object.keys(traitPoints()).length;
-const STAR_NEED=[null,null,{pop:45,b:8,t:4},{pop:80,b:12,t:5},{pop:115,b:15,t:6},{pop:150,b:18,t:7}];
+/* 耐玩平衡：每星要同時擴建、谷人氣、集特徵同留村庫儲備，唔可以使晒錢即升；
+   積極玩家模擬約二星18日、三星32日、四星43日、五星49日（1倍速約22/38/52/59分鐘；預設0.5倍慢速約雙倍，玩家可自行加速）。 */
+const STAR_NEED=[null,null,{pop:56,b:10,t:4,gold:450},{pop:94,b:13,t:5,gold:900},{pop:132,b:17,t:6,gold:1600},{pop:156,b:19,t:7,gold:2400}];
 /* 第37輪審核修正：人氣上限跟進化級別升（舊版寫死160，領地要200起永遠升唔到） */
 const POP_CAP_BY_TIER=[160,170,190,220,260,310,370,440];
 const popCapMax=()=>POP_CAP_BY_TIER[Math.min(7,Math.max(0,(S.r33&&S.r33.tier)||0))];
 const addPop=n=>{/* 流程平衡：人氣唔再無限爆升——超過下一星門檻後收益遞減，要升星先再衝 */
- if(n>0){const soft=[0,40,84,118,154,999][clamp(S.star||1,1,5)];
-  if(S.pop>=soft)n=Math.max(0,Math.round(n*.2));
-  else if(S.pop>=soft-14)n=Math.max(0,Math.round(n*.5));
-  else if(S.pop+n>soft-14)n=(soft-14-S.pop)+Math.round((S.pop+n-(soft-14))*.5);}
+ if(n>0){const soft=[0,50,88,126,150,999][clamp(S.star||1,1,5)];
+  if(S.pop>=soft)n=Math.max(0,Math.round(n*.15));
+  else if(S.pop>=soft-14)n=Math.max(0,Math.round(n*.45));
+  else if(S.pop+n>soft-14)n=(soft-14-S.pop)+Math.round((S.pop+n-(soft-14))*.45);}
  S.pop=clamp(S.pop+n,0,popCapMax());};
 const plotLvlMult=p=>1+.25*(((p&&p.lvl)||1)-1);
 const WHAT_ID={"食飯":"makan","住宿":"menginap","敷藥":"berobat","買花":"beli bunga"};
@@ -3417,7 +3419,7 @@ function spendByResident(r,amount,what,plot){
   r.gold-=pay;
   // 經濟平衡：居民俾全價，但食材／供應商／人工成本要扣，村庫只入淨毛利。
   // 毛利率跟建築等級、城鎮特色多樣性、星級升——經營投入先有回報，掛機唔會無限漲。
-  const margin=clamp(.22+.04*(((plot&&plot.lvl)||1)-1)+.012*Math.min(6,Math.max(0,traitVariety()-1))+.025*(S.star-1),.22,.50); /* 流程平衡：淨毛利要cover維護+營運，經營先有回報 */
+  const margin=clamp(.16+.035*(((plot&&plot.lvl)||1)-1)+.01*Math.min(6,Math.max(0,traitVariety()-1))+.02*(S.star-1),.16,.42); /* 流程平衡：淨毛利要cover維護+營運，經營先有回報 */
   const net=Math.max(1,Math.round(pay*margin));
   S.gold+=net;
   if(what&&Math.random()<.3)log(L("🪙 "+dn(r.name)+what+"俾"+pay+"金，扣成本後村庫淨＋"+net+" 金",
@@ -3429,8 +3431,8 @@ function checkStar(){
   const nb=plotSets.home.filter(p=>p.type).length;
   while(S.star<5){
     const n=need[S.star+1];
-    if(S.pop>=n.pop&&nb>=n.b&&traitVariety()>=n.t){
-      S.star++;addPop(3);sfx.levelup();sfx.cheer();setEvent("starup");
+    if(S.pop>=n.pop&&nb>=n.b&&traitVariety()>=n.t&&S.gold>=(n.gold||0)){
+      S.star++;addPop(2);sfx.levelup();sfx.cheer();setEvent("starup");
 toast(L("⭐⭐ 升星！條村而家係 "+S.star+" 星冒險城鎮！",
 "⭐⭐ Naik bintang! Desa sekarang kota petualangan bintang "+S.star+"!"),3600);
 log(L("⭐ 村莊升到 "+S.star+" 星！解鎖新建築同更強怪物（小心）。",
@@ -3482,7 +3484,7 @@ if(close){found=[a,b,c];break outer;}
 if(!found)continue;
 const target=found[0];target.type=f.into;target.lvl=Math.max(2,target.lvl||1);
 target.hp=target.maxhp=340;pathCache.clear();
-S.fusionDone[f.into]=true;addPop(6);sfx.magic();sfx.cheer();setEvent("fusion");
+S.fusionDone[f.into]=true;addPop(3);sfx.magic();sfx.cheer();setEvent("fusion");
 const c=plotCenter(target);
 burstShape(c.x,c.y-70,"star","#ff9a2e",22,52);
 burstShape(c.x,c.y-56,"heart","#ff8fb3",10,44);
@@ -3490,10 +3492,10 @@ showModal(L("<h2>✨ 建築合體！</h2>","<h2>✨ Bangunan Bergabung!</h2>")+"
 f.need.map(t=>bName(t)).join(" + ")+
 L(" 相鄰共鳴，合體成為 <b>「"+bName(f.into)+"」</b>！",
 " berdekatan dan beresonansi, bergabung menjadi <b>“"+bName(f.into)+"”</b>!")+
-"</p><p>"+bDesc(f.into)+"</p><p>"+L("人氣＋6！","Popularitas +6!")+"</p>"+
+"</p><p>"+bDesc(f.into)+"</p><p>"+L("人氣＋3！","Popularitas +3!")+"</p>"+
 '<button class="pbtn" onclick="closeModal()">'+L("正呀！","Keren!")+"</button>");
-log(L("✨ 建築合體："+bName(f.into)+" 誕生！人氣＋6",
-"✨ Gabungan bangunan: "+bName(f.into)+" lahir! Popularitas +6"));
+log(L("✨ 建築合體："+bName(f.into)+" 誕生！人氣＋3",
+"✨ Gabungan bangunan: "+bName(f.into)+" lahir! Popularitas +3"));
 checkStar();
 }
 }
@@ -3564,18 +3566,18 @@ function choosePolicy(id){
   if(S.gold<cost){toast(L("唔夠金俾市政費用！揀過第二張啦。","Emas tidak cukup untuk biaya kebijakan! Pilih kartu lain."));sfx.boing();return;}
   S.gold-=cost;S.policy=p;ensureR3();S.policyCount++;
   S.policyMods={spend:1,defense:0,bounty:0,demolish:1,stayHome:false,snowLoot:0,festCoin:0,housing:0,recruit:0,family:0,snowTrade:0};
-  if(id==="night"){S.policyMods.spend=1.6;addPop(2);}
+  if(id==="night"){S.policyMods.spend=1.45;addPop(1);}
   if(id==="bounty"){S.policyMods.bounty=18;}
-  if(id==="festival"){setEvent("festival");S.policyMods.spend=1.3;addPop(7);
+  if(id==="festival"){setEvent("festival");S.policyMods.spend=1.2;addPop(3);
 residents.forEach(r=>{r.sat=clamp(r.sat+15,0,100);setMood(r,"🎆💖",4);
 burstShape(r.x,r.y-52,"star","#ff9ecb",4,18);});
 queueCelebration(L("慶典月大合照","Foto Bulan Festival"),
 L("慶典月全村集合歡呼，影張合照留念！","Bulan festival, semua warga berkumpul bersorak untuk foto bersama!"));}
   if(id==="martial"){S.policyMods.spend=.7;S.policyMods.defense=6;S.policyMods.stayHome=true;}
-  if(id==="demolish"){S.gold+=300;S.pop=Math.max(0,S.pop-6);S.policyMods.demolish=2;}
-  if(id==="tax"){S.gold+=240;residents.forEach(r=>r.sat=clamp(r.sat-10,0,100));}
-  if(id==="feast"){addPop(4);residents.forEach(r=>{r.hunger=100;r.sat=clamp(r.sat+15,0,100);});}
-  if(id==="recruit"){addPop(6);S.policyMods.recruit=.35;}
+  if(id==="demolish"){S.gold+=180;S.pop=Math.max(0,S.pop-6);S.policyMods.demolish=2;}
+  if(id==="tax"){S.gold+=160;residents.forEach(r=>r.sat=clamp(r.sat-10,0,100));}
+  if(id==="feast"){addPop(2);residents.forEach(r=>{r.hunger=100;r.sat=clamp(r.sat+15,0,100);});}
+  if(id==="recruit"){addPop(3);S.policyMods.recruit=.35;}
   if(id==="snowtour"){addPop(5);S.policyMods.snowLoot=1;S.policyMods.snowSpend=1.3;}
   if(id==="snowtrade"){S.elements.ice+=1;S.policyMods.snowTrade=1;}
   if(id==="festparade"){addPop(4);S.policyMods.spend=1.2;S.policyMods.festCoin=1;}
@@ -3604,7 +3606,7 @@ L("慶典月全村集合歡呼，影張合照留念！","Bulan festival, semua w
 /* ============ 怪物攻村 ============ */
 function startInvasion(){
 setEvent("invasion");
-const count=5+S.star*2;
+const count=7+S.star*3;
 S.invasion={left:count,bossSpawned:false,timer:0,total:count+1,killed:0};
 toast(L("🚨 怪物攻村！"+count+" 隻怪加一隻 Boss 衝過橋嚟啦！",
 "🚨 Monster menyerang desa! "+count+" monster dan satu Boss menyeberangi jembatan!"),4200);
@@ -3616,7 +3618,7 @@ say(r,L("守村！唔好俾佢哋入嚟！","Jaga desa! Jangan biarkan mereka ma
 setMood(r,"⚔️",3.4);}});
 }
 function spawnMonster(type,x,y,invader){
-  const d=MONSTERS[type],scale=1+(S.star-1)*.22+(S.year-1)*.15+((SNOW_MONSTERS.includes(type)||type==="snowking"||SEA_MONSTERS.includes(type)||type==="seaking")?.18:(SKY_MONSTERS.includes(type)||type==="skyking")?.30:(DEEP_MONSTERS.includes(type)||type==="deepking")?.42:(VOLCANO_MONSTERS.includes(type)||type==="fireking")?.54:(STAR_MONSTERS.includes(type)||type==="starking")?.66:(TOY_MONSTERS.includes(type)||type==="toyking")?1.38:(CANDY_MONSTERS.includes(type)||type==="candyking")?1.26:(SEASONS_MONSTERS.includes(type)||type==="seasonking")?1.14:(RAINBOW_MONSTERS.includes(type)||type==="rainbowking")?1.02:(DREAM_MONSTERS.includes(type)||type==="dreamking")?.90:(TIME_MONSTERS.includes(type)||type==="timeking")?.78:0);
+  const d=MONSTERS[type],scale=1.06+(S.star-1)*.30+(S.year-1)*.18+((SNOW_MONSTERS.includes(type)||type==="snowking"||SEA_MONSTERS.includes(type)||type==="seaking")?.18:(SKY_MONSTERS.includes(type)||type==="skyking")?.30:(DEEP_MONSTERS.includes(type)||type==="deepking")?.42:(VOLCANO_MONSTERS.includes(type)||type==="fireking")?.54:(STAR_MONSTERS.includes(type)||type==="starking")?.66:(TOY_MONSTERS.includes(type)||type==="toyking")?1.38:(CANDY_MONSTERS.includes(type)||type==="candyking")?1.26:(SEASONS_MONSTERS.includes(type)||type==="seasonking")?1.14:(RAINBOW_MONSTERS.includes(type)||type==="rainbowking")?1.02:(DREAM_MONSTERS.includes(type)||type==="dreamking")?.90:(TIME_MONSTERS.includes(type)||type==="timeking")?.78:0);
   const m={type,name:d.name,x,y,hp:Math.round(d.hp*scale),maxhp:Math.round(d.hp*scale),
     atk:Math.round(d.atk*scale),def:d.def,mat:d.mat,xp:d.xp,boss:!!d.boss,
     state:"wander",timer:rnd(0,2),path:null,pathI:0,atkCd:rnd(.3,1),animT:rnd(0,9),
@@ -3710,10 +3712,10 @@ function activeFights(){
 }
 function endInvasion(won){
 if(won){
-S.invasionWon=true;setEvent("victory");const reward=200+S.star*80;
-S.gold+=reward;addPop(5);sfx.cheer();sfx.levelup();
-toast(L("🎉 守村成功！獎勵 "+reward+" 金，人氣＋5",
-"🎉 Desa berhasil dipertahankan! Hadiah "+reward+" emas, popularitas +5"),4000);
+S.invasionWon=true;setEvent("victory");const reward=120+S.star*50;
+S.gold+=reward;addPop(2);sfx.cheer();sfx.levelup();
+toast(L("🎉 守村成功！獎勵 "+reward+" 金，人氣＋2",
+"🎉 Desa berhasil dipertahankan! Hadiah "+reward+" emas, popularitas +2"),4000);
 log(L("🎉 攻村被擊退！村民歡呼，村庫＋"+reward+" 金。",
 "🎉 Serangan dipukul mundur! Warga bersorak, kas desa +"+reward+" emas."));
 residents.forEach(r=>{r.sat=clamp(r.sat+12,0,100);
@@ -3722,7 +3724,7 @@ burstShape(r.x,r.y-46,"heart","#ff8fb3",4,16);setMood(r,"🎉💖",4);});
 queueCelebration(L("守村勝利大合照","Foto Kemenangan Desa"),
 L("擊退攻村之後全村集合歡呼，影張勝利合照！","Setelah serangan dipukul mundur, semua warga berkumpul untuk foto kemenangan!"));
 }else{
-const loss=Math.min(S.gold,180);S.gold-=loss;S.pop=Math.max(0,S.pop-10);sfx.boing();
+const loss=Math.min(S.gold,260);S.gold-=loss;S.pop=Math.max(0,S.pop-10);sfx.boing();
 toast(L("💔 村莊受創，損失 "+loss+" 金，人氣－10",
 "💔 Desa terluka, rugi "+loss+" emas, popularitas -10"),4000);
 log(L("💔 怪物掠奪完先走，損失 "+loss+" 金。起武館喺橋邊會守得好啲。",
@@ -3824,21 +3826,21 @@ function alchemyEquip(){
     .sort((a,b)=>equipScore(a[slot])-equipScore(b[slot]));
   let dest="";
   if(buyers.length&&buyers[0].gold>=eq.price*.7){
-    const b=buyers[0],pay=Math.min(b.gold,eq.price),treasury=Math.round(pay*.45);
+    const b=buyers[0],pay=Math.min(b.gold,eq.price),treasury=Math.round(pay*.30);
     b.gold-=pay;S.gold+=treasury;fixEquipForJob(eq,b.job);b[slot]=eq;S.sales++;
     say(b,L("煉金新裝備！"+equipDisplay(eq)+"，正！",
       "Perlengkapan alkimia baru! "+equipDisplay(eq)+", keren!"));
     burstShape(b.x,b.y-56,"star",QUALITY[eq.q].color,12,24);setMood(b,"✨🗡️",3.4);
-    dest=L("去向：即刻賣俾 <b>"+dn(b.name)+"</b>，佢已經裝備上身。佢付 "+pay+" 金，村庫入賬 <b>"+treasury+" 金</b>（45% 分成，其餘係材料同工坊成本）。",
-      "Tujuan: langsung dijual ke <b>"+dn(b.name)+"</b> dan sudah dipakainya. Dia membayar "+pay+" emas, kas desa menerima <b>"+treasury+" emas</b> (bagian 45%, sisanya biaya bahan dan bengkel).");
+    dest=L("去向：即刻賣俾 <b>"+dn(b.name)+"</b>，佢已經裝備上身。佢付 "+pay+" 金，村庫入賬 <b>"+treasury+" 金</b>（30% 分成，其餘係材料同工坊成本）。",
+      "Tujuan: langsung dijual ke <b>"+dn(b.name)+"</b> dan sudah dipakainya. Dia membayar "+pay+" emas, kas desa menerima <b>"+treasury+" emas</b> (bagian 30%, sisanya biaya bahan dan bengkel).");
   }else{
-    const merchantPay=Math.round(eq.price*.4);S.gold+=merchantPay;S.sales++;
+    const merchantPay=Math.round(eq.price*.25);S.gold+=merchantPay;S.sales++;
     const why=buyers.length
       ?L("最需要升級嘅 "+dn(buyers[0].name)+" 而家得 "+Math.floor(buyers[0].gold)+" 金，唔夠買。",
           dn(buyers[0].name)+" yang paling butuh naik kelas hanya punya "+Math.floor(buyers[0].gold)+" emas, tidak cukup membeli.")
       :L("而家冇冒險者需要呢件裝備升級。","Saat ini tidak ada petualang yang membutuhkan perlengkapan ini untuk naik kelas.");
-    dest=L("去向："+why+"改賣俾流浪商人，村庫入賬 <b>"+merchantPay+" 金</b>（售價 40% 收購）。",
-      "Tujuan: "+why+" Dijual ke pedagang keliling, kas desa menerima <b>"+merchantPay+" emas</b> (pembelian 40% harga).");
+    dest=L("去向："+why+"改賣俾流浪商人，村庫入賬 <b>"+merchantPay+" 金</b>（售價 25% 收購）。",
+      "Tujuan: "+why+" Dijual ke pedagang keliling, kas desa menerima <b>"+merchantPay+" emas</b> (pembelian 25% harga).");
   }
   alchFinish(L("✅ 合成成功：<b>"+equipDisplay(eq)+"</b>（"+qName(eq.q)+"・"+(slot==="weapon"?"攻擊":"防禦")+"+"+eq.power+"・售價 "+eq.price+" 金）。<br>消耗："+elemName(k)+"元素 "+elemBefore+" → "+S.elements[k]+"，知識 "+knowBefore+" → "+S.knowledge+"。金錢 "+goldBefore+" → "+S.gold+"。<br>"+dest,
     "✅ Sintesis berhasil: <b>"+equipDisplay(eq)+"</b> ("+qName(eq.q)+"・"+(slot==="weapon"?"serangan":"pertahanan")+"+"+eq.power+"・harga "+eq.price+" emas).<br>Terpakai: elemen "+elemName(k)+" "+elemBefore+" → "+S.elements[k]+", ilmu "+knowBefore+" → "+S.knowledge+". Emas "+goldBefore+" → "+S.gold+".<br>"+dest),"buy");
@@ -4230,7 +4232,7 @@ function addWanderer(){
   const r=makeResidentObject(w[0],w[1],false,w[2],42.5*TILE,13.5*TILE,
     {sprite:"villager",region:"home",level:lv,design:design,
      equipBoost:-.05+S.star*.03,gold:irnd(90,220)});
-  S.joined=(S.joined||0)+1;addPop(2);setEvent("wanderer");
+  S.joined=(S.joined||0)+1;addPop(1);setEvent("wanderer");
   const friend=pick(residents.filter(o=>o!==r&&(o.region||"home")==="home"));
   if(friend)relations.push({a:r.id,b:friend.id,type:pick(["酒肉朋友","師徒","情敵"]),level:1});
   goTo(r,20,15,{type:"wait",dur:2.6});
@@ -4242,9 +4244,9 @@ function addWanderer(){
     "🧭 "+jobName(r.job)+" pengembara “"+dn(r.name)+"” mengetuk pintu dan bergabung!"),4600);
   log(L("🧭 人氣吸引流浪"+jobName(r.job)+"「"+dn(r.name)+"」（Lv."+r.level+"，個性："+
     persOf(r).map(t=>persName(t)).join("、")+"）加入！住房 "+regionResidentCount("home")+
-    "/"+housingCapacity("home")+"，人氣＋2。點佢傾偈認識下啦。",
+    "/"+housingCapacity("home")+"，人氣＋1。點佢傾偈認識下啦。",
     "🧭 Popularitas menarik "+jobName(r.job)+" pengembara “"+dn(r.name)+"” (Lv."+r.level+") bergabung! Perumahan "+
-    regionResidentCount("home")+"/"+housingCapacity("home")+", popularitas +2. Ketuk dia untuk ngobrol."));
+    regionResidentCount("home")+"/"+housingCapacity("home")+", popularitas +1. Ketuk dia untuk ngobrol."));
   burstShape(r.x,r.y-56,"heart","#ff9ecb",12,26);
   updateHUD();
   return r;
@@ -4261,7 +4263,7 @@ function maybeWandererJoin(){
       "). Bangun atau tingkatkan penginapan untuk menambah tempat tidur."));
     return false;
   }
-  let chance=.30+Math.min(.25,(S.pop-35)/220);
+  let chance=.18+Math.min(.22,(S.pop-35)/260);
   chance+=(S.policyMods&&S.policyMods.recruit)||0;
   if(S.festival)chance+=.15;
   if(Math.random()<chance)return !!addWanderer();
@@ -4295,15 +4297,15 @@ function checkFestivalStart(){
   if(S.festivalDone[key]||(S.festival&&S.festival.key===key))return false;
   S.festival={id:f.id,key:key,season:seasonOf()};ensureR3();S.festCount++;
   S.festivalTokens=(S.festivalTokens||0)+1;
-  addPop(4);setEvent("festivalDay");
+  addPop(2);setEvent("festivalDay");
   currentResidents().forEach(r=>{
     r.sat=clamp(r.sat+14,0,100);setMood(r,f.icon+"💖",4);
     if(Math.random()<.35)say(r,f.line[LANG==="id"?1:0],3.4);
     burstShape(r.x,r.y-54,"star",pick(f.colors),4,18);
   });
   sfx.festival();sfx.cheer();
-  toast(f.icon+" "+festivalName(f)+L("開始啦！廣場有攤檔，夜晚有煙花，人氣＋4，慶典紀念幣＋1",
-    " dimulai! Ada stan di alun-alun, kembang api malam hari, popularitas +4, koin festival +1"),5200);
+  toast(f.icon+" "+festivalName(f)+L("開始啦！廣場有攤檔，夜晚有煙花，人氣＋2，慶典紀念幣＋1",
+    " dimulai! Ada stan di alun-alun, kembang api malam hari, popularitas +2, koin festival +1"),5200);
   log(f.icon+" "+festivalName(f)+"："+f.desc[LANG==="id"?1:0]+
     L(" 居民換上慶典裝，廣場擺滿攤檔；今晚夜空有煙花，記得抬頭睇。",
       " Warga memakai pakaian festival, alun-alun penuh stan; malam ini ada kembang api, jangan lupa menengadah."));
@@ -4315,13 +4317,13 @@ function endFestivalIfNeeded(){
   const f=festivalOfMonth(S.month);
   if(f&&S.day===2&&S.festival.key===S.year+"-"+S.month)return false;
   const done=Object.values(FESTIVALS).find(x=>x.id===S.festival.id);
-  const grossIncome=Math.round(110+S.pop*1.1+plots.filter(p=>p.type).length*6);
-  const income=Math.round(grossIncome*.4); // 扣攤檔食材／人工成本，村庫只入淨額
-  S.gold+=income;addPop(3);S.festivalTokens=(S.festivalTokens||0)+1+(S.policyMods.festCoin?1:0);checkAchievements(false);
+  const grossIncome=Math.round(70+S.pop*.7+plots.filter(p=>p.type).length*4);
+  const income=Math.round(grossIncome*.35); // 扣攤檔食材／人工成本，村庫只入淨額
+  S.gold+=income;addPop(1);S.festivalTokens=(S.festivalTokens||0)+1+(S.policyMods.festCoin?1:0);checkAchievements(false);
   residents.forEach(r=>{r.sat=clamp(r.sat+6,0,100);});
   log((done?done.icon:"🎆")+" "+(done?festivalName(done):L("慶典","Festival"))+
-    L("圓滿結束！攤檔收入＋"+income+" 金，人氣＋3，慶典紀念幣＋"+(1+(S.policyMods.festCoin?1:0))+"（共 "+S.festivalTokens+" 枚）。",
-      " berakhir meriah! Pemasukan stan +"+income+" emas, popularitas +3, koin festival +"+(1+(S.policyMods.festCoin?1:0))+" (total "+S.festivalTokens+")."));
+    L("圓滿結束！攤檔收入＋"+income+" 金，人氣＋1，慶典紀念幣＋"+(1+(S.policyMods.festCoin?1:0))+"（共 "+S.festivalTokens+" 枚）。",
+      " berakhir meriah! Pemasukan stan +"+income+" emas, popularitas +1, koin festival +"+(1+(S.policyMods.festCoin?1:0))+" (total "+S.festivalTokens+")."));
   toast(L("🎆 慶典結束，攤檔收入＋"+income+" 金","🎆 Festival berakhir, pemasukan stan +"+income+" emas"),4200);
   S.festivalDone[S.festival.key]=true;
   S.festival=null;
@@ -4542,7 +4544,7 @@ burstShape(r.x,r.y-54,"heart","#7be382",8,20);setMood(r,"💚✨",3);sfx.heal();
 case "farm":{
 S.foodStock+=irnd(3,6)+2*(((a.plot&&a.plot.lvl)||1)-1)+(hasSkill(r,"harvest")?skillVals(r,skillDefById(r,"harvest"))[0]:0);
 const earn=Math.round(irnd(8,16)*(1+(hasSkill(r,"diligent")?skillVals(r,skillDefById(r,"diligent"))[0]/100:0)+persFx(r,"work")/100));
-r.gold+=earn;S.gold+=irnd(1,2)+1*(((a.plot&&a.plot.lvl)||1)-1); // 村庫只收少量農產稅
+r.gold+=earn;S.gold+=1+1*(((a.plot&&a.plot.lvl)||1)-1); // 村庫只收少量農產稅
 if(hasSkill(r,"fertile")&&Math.random()<skillVals(r,skillDefById(r,"fertile"))[0]/100){
   S.materials+=1;floatText(r.x,r.y-92,L("🌱材料+1","🌱 Bahan +1"),"#2e9e5b");}
 r.sat=clamp(r.sat+3,0,100);
@@ -4554,7 +4556,7 @@ case "sell":{
 const earn=Math.round(irnd(10,20)*S.policyMods.spend*(1+.15*(((a.plot&&a.plot.lvl)||1)-1))*
  (1+(hasSkill(r,"bargain")?skillVals(r,skillDefById(r,"bargain"))[0]/100:0)+persFx(r,"sell")/100+
   ((TRAIT_FX[r.trait]||{}).sell||0)/100));
-r.gold+=Math.round(earn*.55);S.gold+=Math.round(earn*.12); // 其餘係入貨成本，村庫只收稅／攤位費
+r.gold+=Math.round(earn*.55);S.gold+=Math.round(earn*.08); // 其餘係入貨成本，村庫只收稅／攤位費
 addPop(Math.random()<.03+(hasSkill(r,"attract")?skillVals(r,skillDefById(r,"attract"))[0]/100:0)?1:0);
 if(hasSkill(r,"eye")&&Math.random()<skillVals(r,skillDefById(r,"eye"))[0]/100)S.knowledge++;
 say(r,pick(L(["埋嚟睇埋嚟揀！","平靚正！","多謝惠顧！"],
@@ -4566,9 +4568,9 @@ if(r.job==="管家"){
 const builtN=plots.filter(p=>p.type).length;
 const taxKey=S.year+"-"+S.month+"-"+S.day;
 if(S._taxKey!==taxKey){S._taxKey=taxKey;S._taxToday=0;}
-const taxCap=10+builtN*2; // 稅收有每日上限，唔可以靠巡邏次數刷錢
+const taxCap=6+builtN; // 稅收有每日上限，唔可以靠巡邏次數刷錢
 const tax=Math.max(0,Math.min(taxCap-(S._taxToday||0),
-  Math.round(builtN*irnd(1,2)*.4*(1+(hasSkill(r,"tax")?skillVals(r,skillDefById(r,"tax"))[0]/100:0)+persFx(r,"sell")/100))));
+  Math.round(builtN*irnd(1,2)*.25*(1+(hasSkill(r,"tax")?skillVals(r,skillDefById(r,"tax"))[0]/100:0)+persFx(r,"sell")/100))));
 S._taxToday=(S._taxToday||0)+tax;
 S.gold+=tax;
 if(Math.random()<.5)say(r,L("收租收稅，賬目分明。＋"+tax+"金",
@@ -4578,7 +4580,7 @@ if(tax>0)sfx.coin();
 ["Gerbang aman.","Tidak ada monster, tenang.","Sedang patroli."])));
 break;}
 case "train":{
-gainXp(r,Math.round(irnd(12,20)*plotLvlMult(a.plot)*(1+persFx(r,"train")/100)));r.energy=clamp(r.energy-10*(1+persFx(r,"energy")/100),0,100);syncSkills(r,true);
+gainXp(r,Math.round(irnd(8,14)*plotLvlMult(a.plot)*(1+persFx(r,"train")/100)));r.energy=clamp(r.energy-10*(1+persFx(r,"energy")/100),0,100);syncSkills(r,true);
 say(r,pick(L(["再嚟！","出拳要有氣勢！","練到身水身汗。"],
 ["Lagi!","Pukulan harus bersemangat!","Latihan sampai berkeringat."])));
 burstShape(r.x,r.y-52,"sweat","#7ec8ff",7,20);
@@ -4590,7 +4592,7 @@ let eq=makeEquip(slot,boost),tries=0;
 while(equipScore(eq)<=equipScore(r[slot])*1.18&&tries<4){eq=makeEquip(slot,boost+.06);tries++;}
 if(equipScore(eq)>equipScore(r[slot])*1.18&&r.gold>=eq.price){
 const pay=Math.min(r.gold,eq.price);
-const netPay=Math.max(1,Math.round(pay*(.18+.03*(((a.plot&&a.plot.lvl)||1)-1)))); // 扣入貨／鍛造材料成本
+const netPay=Math.max(1,Math.round(pay*(.12+.025*(((a.plot&&a.plot.lvl)||1)-1)))); // 扣入貨／鍛造材料成本
 r.gold-=pay;S.gold+=netPay;fixEquipForJob(eq,r.job);r[slot]=eq;S.sales++;
 say(r,L("新裝備！"+equipDisplay(eq)+"！","Perlengkapan baru! "+equipDisplay(eq)+"!"));
 log(L("🗡️ "+dn(r.name)+" 買咗["+equipDisplay(eq)+"]（"+qName(eq.q)+"）俾"+pay+"金，扣成本村庫淨＋"+netPay+" 金",
@@ -4665,7 +4667,7 @@ updateHUD();
 function gainXp(r,n){
 ensureResidentFields(r);
 r.xp+=Math.round(n*xpMult(r));
-const need=40+r.level*35;
+const need=55+r.level*48;
 if(r.xp>=need){
 r.xp-=need;r.level++;r.maxhp+=12;r.hp=r.maxhp;r.atk+=2;r.def+=1;
 say(r,L("升級啦！Lv."+r.level+"！","Naik level! Lv."+r.level+"!"));
@@ -4802,8 +4804,8 @@ function killMonster(r,m){
   markMonSeen(m.type);monDexRec(m.type).kills++;checkDexReward();
   monsters.splice(monsters.indexOf(m),1);
   S.kills++;ensureResidentFields(r);r.killsP++;gainXp(r,m.xp);if(typeof trackSnowKill==="function")trackSnowKill(m);
-residents.forEach(o=>{if(o!==r&&(o.region||"home")===S.region&&isAdventurer(o)&&dist(o,m)<280)gainXp(o,Math.max(1,Math.round(m.xp*.4)));});
-  const goldGain=irnd(5,10)+Math.round(m.xp*.5)+affixCount(r,"幸運")*3+persFx(r,"gold")+(hasSkill(r,"goldsteal")?skillVals(r,skillDefById(r,"goldsteal"))[0]:0);
+residents.forEach(o=>{if(o!==r&&(o.region||"home")===S.region&&isAdventurer(o)&&dist(o,m)<280)gainXp(o,Math.max(1,Math.round(m.xp*.25)));});
+  const goldGain=irnd(3,7)+Math.round(m.xp*.35)+affixCount(r,"幸運")*3+persFx(r,"gold")+(hasSkill(r,"goldsteal")?skillVals(r,skillDefById(r,"goldsteal"))[0]:0);
   r.gold+=goldGain;
   if(S.policyMods.bounty>0&&S.gold>=S.policyMods.bounty){
     S.gold-=S.policyMods.bounty;r.gold+=S.policyMods.bounty;
@@ -5156,20 +5158,20 @@ if(d>340){p.x=tx;p.y=ty;burstShape(p.x,p.y-30,"heart","#ff9ecb",5,14);return;}
   if(d>14){p.facing=tx>=p.x?"right":"left";p.x+=(tx-p.x)*Math.min(1,dt*3);p.y+=(ty-p.y)*Math.min(1,dt*3);}
 }
 /* ============ 時間流動 ============ */
-const DAY_LEN=72; // 秒
+const DAY_LEN=72; // 1倍速一日72秒；預設0.5倍即一日約144秒
 function updateTime(dt){
   S.dayT+=dt/DAY_LEN;
   if(S.dayT<1)return;
   S.dayT=0;S.day++;
   // 每日結算
-  const upkeep=Math.round(unlockedPlots().filter(p=>p.type).reduce((a,p)=>a+BUILDINGS[p.type].upkeep*(1+.4*((p.lvl||1)-1)),0)*(1+(S.star-1)*.12));
+  const upkeep=Math.round(unlockedPlots().filter(p=>p.type).reduce((a,p)=>a+BUILDINGS[p.type].upkeep*(1+.4*((p.lvl||1)-1)),0)*(1+(S.star-1)*.18));
   let upkeepFinal=residents.some(r=>r.name==="阿珍"&&r.questDone)?Math.round(upkeep/2):upkeep;
   const ledger=residents.find(r=>hasSkill(r,"ledger"));
   if(ledger)upkeepFinal=Math.round(upkeepFinal*(1-skillVals(ledger,skillDefById(ledger,"ledger"))[0]/100));
   residents.forEach(r=>{if(hasSkill(r,"fortune"))S.gold+=skillVals(r,skillDefById(r,"fortune"))[0];
     if(hasSkill(r,"patrolpop"))addPop(1);});
   // 營運成本：員工人工＋日常開支，跟建築數同居民數走，真扣數，唔經營就唔會淨賺
-  const opsCost=Math.round(unlockedPlots().filter(p=>p.type).length*5+residents.filter(r=>unlockedRegionKeys().includes(r.region||"home")).length*3); /* 流程平衡：舊版170/日成本遠超收入，積極起樓都破產 */
+  const opsCost=Math.round(unlockedPlots().filter(p=>p.type).length*7+residents.filter(r=>unlockedRegionKeys().includes(r.region||"home")).length*4); /* 流程平衡：舊版170/日成本遠超收入，積極起樓都破產 */
   S.gold-=upkeepFinal+opsCost;
   const avgSat=residents.reduce((a,r)=>a+r.sat,0)/residents.length;
   S.pop=clamp(S.pop+Math.round((avgSat-70)/60)+(hasBuilding("flower")&&avgSat>=65?1:0)+(hasBuilding("stage")&&S.festival?1:0),0,popCapMax()); /* 滿意度高先慢慢漲人氣，唔再每日自動+1 */
@@ -8842,8 +8844,8 @@ const need=checkStarPreview();
 const progTxt=q&&q.prog?" ("+q.prog()[0]+"/"+q.prog()[1]+")":"";
 $("objective").innerHTML=q?"🎯 <b>"+L("目標：","Tujuan: ")+"</b>"+questDesc(q,S.questIdx)+progTxt+
 '<span class="objDetail"><br>💡 '+questHint(q)+
-(need?"<br>⭐ "+L("升星需要：人氣 "+S.pop+"/"+need.pop+"・建築 "+plotSets.home.filter(p=>p.type).length+"/"+need.b+"・特徵種類 "+traitVariety()+"/"+need.t,
-"Naik bintang: populer "+S.pop+"/"+need.pop+"・bangunan "+plotSets.home.filter(p=>p.type).length+"/"+need.b+"・jenis ciri "+traitVariety()+"/"+need.t):"")+
+(need?"<br>⭐ "+L("升星需要：人氣 "+S.pop+"/"+need.pop+"・建築 "+plotSets.home.filter(p=>p.type).length+"/"+need.b+"・特徵種類 "+traitVariety()+"/"+need.t+"・村庫儲備 "+Math.floor(S.gold)+"/"+(need.gold||0)+"金",
+"Naik bintang: populer "+S.pop+"/"+need.pop+"・bangunan "+plotSets.home.filter(p=>p.type).length+"/"+need.b+"・jenis ciri "+traitVariety()+"/"+need.t+"・cadangan kas "+Math.floor(S.gold)+"/"+(need.gold||0)+" emas"):"")+
 "<br>🏠 "+L("住房 "+regionResidentCount(S.region)+"/"+housingCapacity(S.region)+"・居民 "+residents.length+" 人",
 "Perumahan "+regionResidentCount(S.region)+"/"+housingCapacity(S.region)+"・warga "+residents.length)+
 (S.festival?"<br>🎆 "+festivalName(Object.values(FESTIVALS).find(f=>f.id===S.festival.id))+
@@ -9139,8 +9141,8 @@ function stateName(r){
     fight:L("戰鬥中！","Sedang bertarung!")}[r.state]||r.state;
 }
 function hidePanel(){selected=null;$("panel").style.display="none";}
-function upgradeCost(p){return Math.round((BUILDINGS[p.type].cost||300)*.6*(p.lvl||1));}
-function effectiveUpkeep(p){return Math.round(BUILDINGS[p.type].upkeep*(1+.4*((p.lvl||1)-1))*(1+(S.star-1)*.12));}
+function upgradeCost(p){return Math.round((BUILDINGS[p.type].cost||300)*.85*(p.lvl||1));}
+function effectiveUpkeep(p){return Math.round(BUILDINGS[p.type].upkeep*(1+.4*((p.lvl||1)-1))*(1+(S.star-1)*.18));}
 function upgradeBuilding(){
 const p=selected;if(!p||!p.type||(p.lvl||1)>=3)return;
 const cost=upgradeCost(p);
@@ -10999,16 +11001,16 @@ const ACH=(id,icon,cat,zh,idn,check,gold,pop,titleZh,titleId)=>({id,icon,cat,
 name:[zh,idn],check,gold,pop,title:titleZh?[titleZh,titleId]:null});
 const ACHIEVEMENTS=[
 ACH("build1","🏗️","經營","起步村長","Kepala Desa Pemula",()=>S.built>=1,60,1),
-ACH("build10","🏘️","經營","建築成林","Desa Penuh Bangunan",()=>unlockedPlots().filter(p=>p.type).length>=10,250,3,"建築大師","Master Bangunan"),
-ACH("star3","⭐","經營","三星城鎮","Kota Bintang Tiga",()=>S.star>=3,300,3),
+ACH("build10","🏘️","經營","建築成林","Desa Penuh Bangunan",()=>unlockedPlots().filter(p=>p.type).length>=10,250,1,"建築大師","Master Bangunan"),
+ACH("star3","⭐","經營","三星城鎮","Kota Bintang Tiga",()=>S.star>=3,300,2),
 ACH("star5","👑","經營","五星傳說","Legenda Bintang Lima",()=>S.star>=5,800,6,"傳說村長","Kepala Desa Legendaris"),
 ACH("gold5k","🪙","經營","村庫充盈","Kas Desa Melimpah",()=>S.gold>=5000,200,2,"理財高手","Ahli Keuangan"),
 ACH("policy6","🗳️","經營","市政達人","Ahli Kebijakan",()=>(S.policyCount||0)>=6,200,2),
-ACH("kill50","⚔️","戰鬥","怪物剋星","Pembasmi Monster",()=>S.kills>=50,200,2),
+ACH("kill50","⚔️","戰鬥","怪物剋星","Pembasmi Monster",()=>S.kills>=50,200,1),
 ACH("kill200","🗡️","戰鬥","荒野傳說","Legenda Alam Liar",()=>S.kills>=200,500,4,"荒野傳說","Legenda Alam Liar"),
 ACH("invasion","🛡️","戰鬥","守村英雄","Pahlawan Desa",()=>!!S.invasionWon,250,3),
 ACH("tame1","🐾","戰鬥","馴獸朋友","Teman Penjinak",()=>pets.length>=1||Object.values(S.monDex||{}).some(r=>r.tamed>0),180,2),
-ACH("dex10","👾","收集","怪物學者","Ahli Monster",()=>dexCounts().defeated>=10,300,3,"怪物學者","Ahli Monster"),
+ACH("dex10","👾","收集","怪物學者","Ahli Monster",()=>dexCounts().defeated>=10,300,1,"怪物學者","Ahli Monster"),
 ACH("dexAll","📖","收集","圖鑑大師","Master Buku",()=>dexCounts().defeated>=dexCounts().total,600,5,"圖鑑大師","Master Buku"),
 ACH("synth10","⚗️","收集","煉金學徒","Murid Alkimia",()=>S.synths>=10,200,2),
 ACH("synth30","🔮","收集","煉金大師","Master Alkimia",()=>S.synths>=30,450,4,"煉金大師","Master Alkimia"),
@@ -11521,7 +11523,7 @@ pets:pets.map(p=>({type:p.type,name:p.name,owner:p.owner.id,bond:Math.round(p.bo
 function deserialize(json){
 const d=JSON.parse(json);
 if(!d||!d.S||!Array.isArray(d.plots)||!Array.isArray(d.residents))throw new Error("bad save");
-Object.assign(S,d.S);S.invasion=null;S.paused=false;
+Object.assign(S,d.S);S.invasion=null;S.paused=false;S.speed=.5; // 舊存檔冇速度設定，讀檔一律返預設慢速，唔跟今次開啟嘅加速狀態自動跳快
 S.gold=Math.max(0,Math.round(S.gold||0));S.pop=clamp(Math.round(S.pop||0),0,440); /* 讀檔時進化級別未還原，用絕對上限；第37輪讀檔後再按級別收窄 */
 S.star=clamp(Math.round(S.star||1),1,5);S.questIdx=clamp(Math.round(S.questIdx||0),0,QUESTS.length);
 S.dayT=clamp(S.dayT==null?.12:S.dayT,0,.99);
@@ -11843,7 +11845,8 @@ $("btnPause").onclick=()=>{
   toast(S.paused?L("暫停","Jeda"):L("繼續","Lanjut"));sfx.pop();
 };
 $("btnSpeed").onclick=()=>{
-  S.speed=S.speed===1?2:S.speed===2?3:1;
+  const steps=[.5,1,2,3]; // 預設慢速0.5倍起，逐級加速，撳到3倍再撳返0.5倍
+  S.speed=steps[(steps.indexOf(S.speed)+1)%steps.length];
   $("btnSpeed").textContent="▶ "+S.speed+L("倍","x");sfx.pop();
 };
 /* ============ 主循環 ============ */
@@ -11888,7 +11891,7 @@ function loop(now){
     if(S.invasion){
       S.invasion.timer-=gdt;
       if(S.invasion.timer<=0){
-        S.invasion.timer=2.4;
+        S.invasion.timer=2.0;
         if(S.invasion.left>0){
           S.invasion.left--;
           const pool=S.region==="snow"?SNOW_MONSTERS:S.region==="sea"?SEA_MONSTERS
@@ -32030,12 +32033,12 @@ const SYNERGY_CHAINS=[
 {id:"food",icon:"🌾",name:["食材鏈","Rantai Bahan Makanan"],
 a:p=>p.type==="farm",b:p=>BUILDINGS[p.type]&&BUILDINGS[p.type].tag==="美食",
 hint:["農田貼住食店／麵包店","Ladang di samping kedai makanan/roti"],
-fx:["每日食物＋2、金＋12／對","Makanan +2, emas +12 per pasang per hari"]},
+fx:["每日食物＋2、金＋8／對","Makanan +2, emas +8 per pasang per hari"]},
 {id:"forge",icon:"⚒️",name:["鍛造鏈","Rantai Tempa"],
 a:p=>BUILDINGS[p.type]&&BUILDINGS[p.type].tag==="鍛造",
 b:p=>BUILDINGS[p.type]&&BUILDINGS[p.type].tag==="勇武",
 hint:["鍛造建築貼住武器／防具／武館","Bangunan tempa di samping senjata/zirah/dojo"],
-fx:["每日材料＋1、金＋14／對","Bahan +1, emas +14 per pasang per hari"]},
+fx:["每日材料＋1、金＋9／對","Bahan +1, emas +9 per pasang per hari"]},
 {id:"magic",icon:"🔮",name:["魔法鏈","Rantai Sihir"],
 a:p=>BUILDINGS[p.type]&&BUILDINGS[p.type].tag==="魔法",
 b:p=>BUILDINGS[p.type]&&BUILDINGS[p.type].tag==="療癒",
@@ -32050,7 +32053,7 @@ fx:["每日人氣＋1、心情上升／對","Popularitas +1, mood naik per pasan
 a:p=>BUILDINGS[p.type]&&BUILDINGS[p.type].tag==="療癒",
 b:p=>BUILDINGS[p.type]&&BUILDINGS[p.type].tag==="勇武",
 hint:["旅館／醫館貼住武館／武器店","Penginapan/klinik di samping dojo/toko senjata"],
-fx:["冒險者每日經驗＋8／對","Pengalaman petualang +8 per pasang per hari"]},
+fx:["冒險者每日經驗＋5／對","Pengalaman petualang +5 per pasang per hari"]},
 ];
 function plotsAdjacent(a,b){
 return Math.abs(a.x-b.x)<=8&&Math.abs(a.y-b.y)<=7&&a!==b;
@@ -32073,15 +32076,15 @@ return {region,chains,active,score,built:built.length};
 }
 function synergyDaily(){
 ensureR25b();
-if(!S.started)return null;
+if(!S.started||(S.star||1)<2)return null; /* 逐步發展：協同生產鏈二星先開，一星唔靠貼樓掛機派錢 */
 const syn=computeSynergy(S.region);
 if(syn.score<=0)return syn;
 const richMul=S.gold>12000?.55:S.gold>8000?.75:1;
 let gold=0,food=0,mat=0,know=0,pop=0;
 syn.chains.forEach(c=>{
 if(!c.pairs)return;
-if(c.id==="food"){food+=2*c.pairs;gold+=12*c.pairs;}
-if(c.id==="forge"){mat+=c.pairs;gold+=14*c.pairs;}
+if(c.id==="food"){food+=2*c.pairs;gold+=8*c.pairs;}
+if(c.id==="forge"){mat+=c.pairs;gold+=9*c.pairs;}
 if(c.id==="magic"){know+=c.pairs;
 residents.filter(r=>(r.region||"home")===S.region)
 .forEach(r=>{r.hp=clamp(r.hp+2*c.pairs,0,r.maxhp);});}
@@ -32089,18 +32092,18 @@ if(c.id==="fest"){pop+=c.pairs;
 residents.filter(r=>(r.region||"home")===S.region)
 .forEach(r=>{r.sat=clamp(r.sat+1,0,100);});}
 if(c.id==="rest"){residents.filter(r=>(r.region||"home")===S.region&&isAdventurer(r))
-.forEach(r=>gainXp(r,8*c.pairs));}
+.forEach(r=>gainXp(r,5*c.pairs));}
 });
-gold=Math.min(220,Math.round(gold*richMul));
+gold=Math.min(120,Math.round(gold*richMul));
 S.gold+=gold;S.foodStock+=food;S.materials+=mat;S.knowledge+=know;
-if(pop)addPop(Math.min(3,pop));
+if(pop)addPop(Math.min(1,pop));
 S.r25.synergy.days++;S.r25.synergy.gold+=gold;S.r25.synergy.food+=food;
 S.r25.synergy.best=Math.max(S.r25.synergy.best,syn.active);
 log("🔗 "+L("建築協同結算（"+regionName(S.region)+"）："+syn.active+" 條生產鏈運作中（"+syn.score+" 對相鄰），金＋"+gold+
-(food?"、食物＋"+food:"")+(mat?"、材料＋"+mat:"")+(know?"、知識＋"+know:"")+(pop?"、人氣＋"+Math.min(3,pop):"")+
+(food?"、食物＋"+food:"")+(mat?"、材料＋"+mat:"")+(know?"、知識＋"+know:"")+(pop?"、人氣＋"+Math.min(1,pop):"")+
 "。佈局貼得啱，產出自己嚟。",
 "Sinergi bangunan ("+regionName(S.region)+"): "+syn.active+" rantai produksi berjalan ("+syn.score+" pasang bersebelahan), emas +"+gold+
-(food?", makanan +"+food:"")+(mat?", bahan +"+mat:"")+(know?", ilmu +"+know:"")+(pop?", popularitas +"+Math.min(3,pop):"")+
+(food?", makanan +"+food:"")+(mat?", bahan +"+mat:"")+(know?", ilmu +"+know:"")+(pop?", popularitas +"+Math.min(1,pop):"")+
 ". Tata letak yang tepat menghasilkan sendiri."));
 checkR25bAch();
 return syn;
@@ -33635,10 +33638,10 @@ function r26FestDaily(){
     if(fr.season){
       if(fr.player>=fr.enemy){
         fr.wins++;
-        const gold=Math.round(500*r26RichMul());
-        S.gold+=gold;S.festivalTokens+=2;addPop(6);
-        log("🏆 "+L("慶典排名爭奪結算：你村 "+fr.player+" 分贏黑風寨 "+fr.enemy+" 分！獎金＋"+gold+"、紀念幣＋2、人氣＋6。寨主嬲到掟杯。",
-          "Hasil peringkat festival: desamu "+fr.player+" poin mengalahkan Angin Hitam "+fr.enemy+" poin! Hadiah emas +"+gold+", koin +2, popularitas +6."));
+        const gold=Math.round(260*r26RichMul());
+        S.gold+=gold;S.festivalTokens+=2;addPop(3);
+        log("🏆 "+L("慶典排名爭奪結算：你村 "+fr.player+" 分贏黑風寨 "+fr.enemy+" 分！獎金＋"+gold+"、紀念幣＋2、人氣＋3。寨主嬲到掟杯。",
+          "Hasil peringkat festival: desamu "+fr.player+" poin mengalahkan Angin Hitam "+fr.enemy+" poin! Hadiah emas +"+gold+", koin +2, popularitas +3."));
         toast(L("🏆 慶典排名贏黑風寨！","🏆 Peringkat festival mengalahkan Angin Hitam!"),5200);
         sfx.festival();sfx.cheer();
       }else{
@@ -33804,7 +33807,7 @@ function r26SpyDaily(){
 /* ---- 每日總入口 ---- */
 function r26Daily(){
   ensureR26();
-  if(!S.started)return;
+  if(!S.started||(S.star||1)<2)return; /* 排班委託事件二星先開，唔好一星每日派獎 */
   r26ScheduleDaily();
   r26CommDaily();
   r26EventDaily();
@@ -34088,7 +34091,7 @@ function r27ShopsDaily(){
     const demand=Math.round((8+S.pop*.22+S.star*3)*price.demand*(0.8+st.reviews/10));
     const served=Math.max(0,Math.min(capacity,demand,st.stock));
     const unit=(shop.id==="weapon"?22:shop.id==="inn"?16:13)*(1+st.menu*.55)*price.price;
-    const income=Math.round(served*unit*fit*.18*r27RichMul()); // 扣食材／人工／入貨成本，村庫只入淨毛利
+    const income=Math.round(served*unit*fit*.12*r27RichMul()); // 扣食材／人工／入貨成本，村庫只入淨毛利
     st.stock=Math.max(0,st.stock-served);
     st.served+=served;st.income+=income;total+=income;S.gold+=income;
     const quality=clamp(2.6+fit*.9+price.sat*.18+(st.stock>0?.25:-.9)+(demand>capacity?-.35:.15)+st.menu*.12,1,5);
@@ -34355,11 +34358,11 @@ function r27WarDaily(){
   }
 }
 function r27Daily(){
-  if(!S.started)return;
+  if(!S.started||(S.star||1)<2)return; /* 店舖小隊二星、法律稅收三星、戰爭外交四星先結算 */
   r27ShopsDaily();
   r27PartyDaily();
-  r27LawDaily();
-  r27WarDaily();
+  if((S.star||1)>=3)r27LawDaily();
+  if((S.star||1)>=4)r27WarDaily();
   checkR27Ach();
 }
 /* ---- 面板 ---- */
@@ -34553,7 +34556,7 @@ function r28DreamsDaily(){
     if(fit&&Math.random()<.3)gainXp(r,6);
     if(st.progress>=100){
       st.done++;st.buff=Math.min(3,st.buff+1);
-      const reward=Math.round(220*r28RichMul());
+      const reward=Math.round(120*r28RichMul());
       S.gold+=reward;r.sat=clamp((r.sat||60)+18,0,100);gainXp(r,60);
       setMood(r,"🎉",4);say(r,L("我做到啦！「"+dr.name[0]+"」達成！多謝村長同大家！","Aku berhasil! “"+dr.name[1]+"” tercapai! Terima kasih Kepala Desa dan semuanya!"),4.2);
       relOf(r).forEach(x=>{x.level=Math.min(5,(x.level||1)+ (Math.random()<.5?1:0));});
@@ -34624,7 +34627,7 @@ function r28FameDaily(){
   const target=r28FameTarget();
   f.score=clamp(f.score+clamp(target-f.score,-1,1),0,100);
   const tourists=Math.max(0,Math.round((f.score*.35+S.star*2)*(0.7+Math.random()*.6)));
-  const income=Math.round(Math.min(95,tourists*(6+f.score*.12)*.25)*r28RichMul()); // 遊客消費扣接待成本，村庫只入淨毛利
+  const income=Math.round(Math.min(55,tourists*(6+f.score*.12)*.25)*r28RichMul()); // 遊客消費扣接待成本，村庫只入淨毛利
   f.tourists+=tourists;f.touristIncome+=income;S.gold+=income;
   if(tourists>0&&S.day===1)log("🧳 "+L("名聲 "+f.score+" 吸引 "+tourists+" 位遊客，消費＋"+income+"金。名聲嚟自星級、店舖評價、慶典同治安。",
     "Reputasi "+f.score+" menarik "+tourists+" wisatawan, belanja +"+income+" emas. Reputasi berasal dari bintang, ulasan toko, festival, dan keamanan."));
@@ -34776,7 +34779,7 @@ function r28GuildDaily(){
   g.relation=clamp(g.relation+(g.pact?.15:0)-(g.priceWar?.4:0),-100,100);
 }
 function r28Daily(){
-  if(!S.started)return;
+  if(!S.started||(S.star||1)<2)return; /* 夢想名聲災害商會二星先開 */
   ensureR28();
   r28DreamsDaily();r28FameDaily();r28DisasterDaily();r28GuildDaily();
   checkR28Ach();
@@ -35220,7 +35223,7 @@ function r29FaithDaily(){
   if(f.devotion<20&&((S.year*12+S.month)*3+S.day)%5===0)ensureR27().law.morale=clamp(ensureR27().law.morale-1,0,100);
 }
 function r29Daily(){
-  if(!S.started)return;
+  if(!S.started||(S.star||1)<3)return; /* 選舉學校科技信仰三星先開 */
   ensureR29();
   r29ElectionDaily();r29SchoolDaily();r29TechDaily();r29FaithDaily();
   checkR29Ach();
@@ -35959,7 +35962,7 @@ function r30RtsDaily(){
   }
 }
 function r30Daily(){
-  if(!S.started)return;
+  if(!S.started||(S.star||1)<4)return; /* 勢力外交軍備四星先開 */
   ensureR30();
   r30DevelopDaily();
   r30RtsDaily();
@@ -36203,6 +36206,7 @@ function r31AbandonDirective(){
   sfx.boing();updateHUD();r31Refresh();
 }
 function r31Daily(){
+  if((S.star||1)<2)return; /* 村長季策二星先開 */
   const d=ensureR31(),key=r31SeasonKey();
   if(d.directive&&d.seasonKey&&d.seasonKey!==key){
     const p=r31Progress(),def=p?p.def:null,ok=p&&p.cur>=p.target;
@@ -36358,10 +36362,10 @@ deserialize=function(json){
    審核（1日72秒、1月3日、1季9日≈10.8分鐘、1年≈43分鐘）：
    開局前30分鐘≈25日，目標鏈清楚但有三個問題——
    ①入口一次過全開（煉金／玩樂長卷）新手唔知先撳邊個；
-   ②二星人氣45要由18爬，任務獎勵只俾約8點，中段靠等、節奏拖；
+   ②二星人氣要逐步累積，中段要有經營決策唔好齋等；
    ③擊殺／賣裝備任務純等待，玩家冇主動決策；首季攻村預警太短。
    今輪整合修復：漸進解鎖（鎖掣講明條件）、目標卡加「下一解鎖＋市政／攻村倒數」、
-   二星人氣門檻45→38、開村衝刺（首9日滿意達標每日人氣+1）、攻村3日前預警、
+   開村衝刺（首9日滿意達標隔日人氣+1）、攻村3日前預警、
    首季攻村減2隻、任務相關掣脈衝引導、開場白縮短加解鎖路線圖。
    新玩法只加一項「出城令」：每日揀一個出城方針（穩陣採集／獵怪賞金／深入險地），
    用食物做成本、當日有效，真影響受傷、傷害、掉落、經驗。理由：核心循環最缺
@@ -36562,7 +36566,7 @@ showIntro=function(){
    L("開始做村長","Mulai Jadi Kepala Desa")+"</button>");
 };
 /* ---- 平衡：二星門檻、開村衝刺、攻村預警＋首季減壓、出城令過期 ---- */
-if(STAR_NEED[2]&&STAR_NEED[2].pop>38)STAR_NEED[2].pop=38;
+/* 耐玩平衡：唔再將二星人氣門檻降到38，升星要真經營 */
 const _r32StartInvasion=startInvasion;
 startInvasion=function(){
   _r32StartInvasion();
@@ -36581,13 +36585,13 @@ function r32Daily(){
     d.order=null;d.todayKills=0;
   }
   const abs=(S.year-1)*36+(S.month-1)*3+S.day;
-  if(abs<=9&&S.star<2){
+  if(abs<=9&&abs%2===0&&S.star<2){
     const folks=residents.filter(r=>(r.region||"home")==="home");
     const avg=folks.length?folks.reduce((a,r)=>a+(r.sat||60),0)/folks.length:0;
     if(avg>=60&&plotSets.home.filter(p=>p.type).length>=6){
       addPop(1);
       if(abs===1||abs===5||abs===9)
-        log(L("🌱 開村衝刺：村民滿意、建築成形，人氣＋1（首9日）。","🌱 Sprint awal: warga puas, popularitas +1 (9 hari pertama)."));
+        log(L("🌱 開村衝刺：村民滿意、建築成形，人氣＋1（首9日隔日）。","🌱 Sprint awal: warga puas, popularitas +1 (selang sehari, 9 hari pertama)."));
     }
   }
   const seasonKey=S.year+"-"+S.month;
@@ -40164,7 +40168,7 @@ function r37PanelHtml(){
     const need=STAR_NEED[Math.min(5,S.star+1)];
     h+="<p style='margin:2px 0'><b>⭐ "+L("升星","Naik Bintang")+"</b> <small>"+
       L("而家 "+S.star+" 星・升星要人氣 "+S.pop+"／"+need.pop+"・建築 "+plotSets.home.filter(p=>p.type).length+"／"+need.b+
-        "・特徵種類 "+traitVariety()+"／"+need.t+(missing.length?"・缺特徵："+missing.join("、")+"（起返對應標籤建築，合體食咗記得補起）":"・特徵齊全"),
+        "・特徵種類 "+traitVariety()+"／"+need.t+"・村庫儲備 "+Math.floor(S.gold)+"／"+(need.gold||0)+"金"+(missing.length?"・缺特徵："+missing.join("、")+"（起返對應標籤建築，合體食咗記得補起）":"・特徵齊全"),
         "Bintang "+S.star+"・syarat popularitas "+S.pop+"/"+need.pop+"・bangunan "+plotSets.home.filter(p=>p.type).length+"/"+need.b+
         "・jenis ciri "+traitVariety()+"/"+need.t)+"</small></p>";
   }
@@ -59850,7 +59854,8 @@ window.continueGame=function(){
    後備，唔靠 inline onclick 單一路；③開始／繼續掣吸底常駐。 */
 (function(){
   function forceEnter(){
-    policyPending=false;S.paused=false;S.started=true;
+    policyPending=false;S.paused=false;S.started=true;S.speed=.5; // 開局／繼續一律預設慢速，玩家想快先撳速度掣
+    const sb=$("btnSpeed");if(sb)sb.textContent="▶ "+S.speed+L("倍","x");
     modalOpen=false;
     const bg=$("modalBg");if(bg)bg.classList.remove("open");
   }
@@ -61580,8 +61585,8 @@ window.__avGear={JOB_GEAR,fixEquipForJob,fixResidentGear,normalizeAllGear,jobRan
      zh:"阿珍：「識咗街坊啦，『圖鑑』開咗。撳入去睇居民同核心同伴，有新話題記得去傾。」",
      idn:"A Zhen: “Sudah kenal warga, Buku terbuka. Ketuk untuk melihat warga dan teman inti; kalau ada topik baru, ajak ngobrol.”"},
     {id:"speed",btn:"btnSpeed",open:()=>q()>=2,
-     zh:"鐵牛：「節奏熟咗，速度掣開咗。想快啲睇冒險者打怪就撳，唔使急。」",
-     idn:"Tie Niu: “Ritmenya sudah familiar, tombol kecepatan terbuka. Tekan kalau ingin melihat petualang berburu lebih cepat.”"},
+     zh:"鐵牛：「節奏熟咗，速度掣開咗。而家預設慢速0.5倍，想快啲睇冒險者打怪就撳，逐級去1、2、3倍，唔使急。」",
+     idn:"Tie Niu: “Ritmenya sudah familiar, tombol kecepatan terbuka. Sekarang lambat 0,5x; tekan untuk naik ke 1, 2, lalu 3x kalau ingin lebih cepat.”"},
     {id:"materials",btn:null,open:()=>q()>=3||alOpen(),
      zh:"阿拾：「怪物材料開始入倉啦，頂欄會記數。儲住先，村升咗星之後有大用。」",
      idn:"A Shi: “Bahan monster mulai masuk gudang dan dicatat di atas. Simpan dulu, berguna besar setelah desa naik bintang.”"},
@@ -61748,8 +61753,8 @@ window.__avGear={JOB_GEAR,fixEquipForJob,fixResidentGear,normalizeAllGear,jobRan
       const tx=p.textContent||"";
       if(/^循環：|^Siklus:/.test(tx)&&!alOpen()){
         p.innerHTML="<b>"+L("而家嘅循環：","Siklus sekarang: ")+"</b>"+
-          L("起建築 → 居民食飯買嘢、冒險者出城打怪 → 村庫有收入 → 再起建築升星。新嘢會跟主線逐樣開，唔使第一日學晒。",
-            "Bangun gedung → warga makan dan belanja, petualang berburu → kas desa dapat pemasukan → bangun lagi dan naik bintang. Hal baru terbuka bertahap mengikuti misi utama.");
+          L("起建築 → 居民食飯買嘢、冒險者出城打怪 → 村庫有收入 → 擴建兼留儲備升星。升星要人氣、建築、特徵同村庫儲備齊全，使晒錢起樓反而升唔到；新嘢會跟主線逐樣開。",
+            "Bangun gedung → warga makan dan belanja, petualang berburu → kas desa dapat pemasukan → perluas sambil menyisihkan cadangan untuk naik bintang. Naik bintang butuh popularitas, bangunan, ciri, dan cadangan kas; menghabiskan semua uang justru menunda. Hal baru terbuka bertahap.");
       }
       else if(/^事件：|^Peristiwa:/.test(tx)){
         if((S.month||1)<2&&q()<5)p.style.display="none";
