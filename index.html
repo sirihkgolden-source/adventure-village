@@ -869,11 +869,11 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const fmt=n=>Math.floor(n).toLocaleString("zh-Hant");
 /* ============ 地圖常數 ============ */
-const TILE=40, MW=88, MH=36, WW=MW*TILE, WH=MH*TILE; // 世界 88x36：城鎮+過渡草原+近村荒野+深處荒野
-const ZONE={town:43,river:45,grass:47,near:57,deep:72,mazeX:83}; // 分區界線（格）
+const TILE=50, MW=112, MH=48, WW=MW*TILE, WH=MH*TILE; // 世界 112x48：核心村+南面擴區+農田池塘+森林荒野+迷宮+遠方敵對區（格距拉疏，舊存檔座標按 50/40 遷移）
+const ZONE={town:43,river:45,grass:47,near:57,deep:72,far:92,mazeX:83,campX:103}; // 分區界線（格）
 const zoneOfX=x=>x<44?"town":x<47?"river":x<57?"grass":x<72?"near":"deep";
 const RIVER_X=[45,46], BRIDGE_Y=[13,14]; // 城鎮 x0-43、城牆 x43、河 x45-46、荒野 x48-63
-const PLOT_COLS=[2,9,16,24,31,38], PLOT_ROWS=[3,9,16,22]; // 地塊之間留 4-5 格街道空地
+const PLOT_COLS=[2,9,16,24,31,38], PLOT_ROWS=[3,9,16,22,30,38]; // 核心村四行＋南面擴區兩行；新行排喺舊行之後，舊存檔地塊次序不變
 const homePlots=[];
 for(const y of PLOT_ROWS)for(const x of PLOT_COLS){
   if(y===22&&(x===16||x===24))continue; // 池塘位
@@ -987,18 +987,44 @@ const trees=[ // [x,y,kind] 分散全圖，唔堆城門
  // 城鎮南面花園森林
  [2,29,"blossom"],[8,31,"oak"],[14,29,"apple"],[30,30,"blossom"],[37,29,"oak"],[42,31,"pine"],
  [5,34,"oak"],[20,33,"pine"],[33,34,"apple"],[41,35,"blossom"]];
+/* 擴圖新區植被：東面森林／遠方荒野、南面花園農田邊、南東湖畔，散佈唔塞路 */
+(function(){
+  const kinds=["oak","pine","blossom","apple","autumn"];
+  const streetX=[6,13,20,21,28,35];
+  for(let y=1;y<MH-1;y++)for(let x=88;x<MW-1;x++){
+    const h=Math.abs(Math.sin(x*127.1+y*311.7)*43758.5453)%1;
+    if(h>.86&&!BRIDGE_Y.includes(y)&&!(x>=98&&x<=108&&y>=7&&y<=15))
+      trees.push([x,y,kinds[(x+y)%kinds.length]]);
+  }
+  for(let y=36;y<MH-1;y++)for(let x=1;x<43;x++){
+    const h=Math.abs(Math.sin(x*269.5+y*183.3)*28001.8384)%1;
+    const inPlot=PLOT_COLS.some(px=>x>=px&&x<px+3)&&(y>=38&&y<40);
+    if(h>.88&&!inPlot&&!streetX.includes(x)&&y!==41&&!(y>=42&&((x>=2&&x<=12)||(x>=28&&x<=41))))
+      trees.push([x,y,kinds[(x*2+y)%4]]);
+  }
+  for(let y=36;y<MH-1;y++)for(let x=48;x<88;x++){
+    const h=Math.abs(Math.sin(x*157.3+y*271.9)*12543.123)%1;
+    if(h>.87&&!(x>=52&&x<=65&&y>=37&&y<=44))trees.push([x,y,kinds[(x+y*3)%kinds.length]]);
+  }
+})();
 const rocks=[[50,5],[54,11],[59,7],[51,14],[55,21],[60,14],[49,20],[57,26],[63,9],[6,18],[36,12],
  [52,16],[56,7],[61,22],[66,16],[69,27],[72,8],[76,19],[79,9],[83,16],[87,23],[74,29],[81,30],
  [86,7],[68,33],[58,31],[47,24],[44,4],[44,31]];
+[[90,8],[95,20],[99,31],[104,24],[108,36],[92,42],[101,44],[109,14],[66,40],[74,43],[82,38],[36,44],[16,45]].forEach(r=>rocks.push(r));
 const pondTiles=new Set();
 for(let y=21;y<28;y++)for(let x=14;x<28;x++){
   const dx=(x-20.5)/5.6,dy=(y-24.8)/2.7; if(dx*dx+dy*dy<1)pondTiles.add(x+","+y);
+}
+/* 南東荒野湖：冒險者出城中途水源，漁民／拾荒者活動點 */
+for(let y=37;y<45;y++)for(let x=52;x<66;x++){
+  const dx=(x-58.5)/5.4,dy=(y-40.8)/2.9; if(dx*dx+dy*dy<1)pondTiles.add(x+","+y);
 }
 /* 靜態障礙預先入 Set，BFS 唔使逐格掃樹石清單（效能） */
 const homeStaticBlocked=new Set();
 trees.forEach(t=>homeStaticBlocked.add(t[0]+","+t[1]));
 rocks.forEach(r=>homeStaticBlocked.add(r[0]+","+r[1]));
 for(let y=10;y<=17;y++)if(!BRIDGE_Y.includes(y))homeStaticBlocked.add("43,"+y);
+[[100,9],[103,8],[106,10],[101,13],[105,14]].forEach(([x,y])=>homeStaticBlocked.add(x+","+y)); // 遠方敵對營地帳篷基座
 const snowStaticBlocked=new Set(homeStaticBlocked);
 const seaStaticBlocked=new Set(homeStaticBlocked);
 for(let y=30;y<MH;y++)for(let x=50;x<MW;x++){
@@ -3633,64 +3659,66 @@ function spawnMonster(type,x,y,invader){
 /* 怪物密度控制：分區上限＋最小間距＋唔堆城門橋口，隨機遇怪唔圍毆 */
 function spawnWildMonster(){
   const wild=monsters.filter(m=>!m.invader&&!m.dead);
-  const cap=9+S.star*2;
+  const cap=13+S.star*2; // 地圖放大後分區上限提高，密度仍然散
   if(wild.length>=cap)return false;
-  const zoneCount=z=>wild.filter(m=>zoneOfX(Math.floor(m.home.x/TILE))===z).length;
-  const zones=(S.region==="toy"?[
+  const zoneCount=z=>wild.filter(m=>{const hx=Math.floor(m.home.x/TILE);return z==="far"?hx>=92:z==="deep"?(hx>=72&&hx<92):zoneOfX(hx)===z;}).length;
+  let zones=(S.region==="toy"?[
     {z:"grass",x:[48,56],types:["windupbunny","windupbunny","teddybear"],max:3,w:.25},
     {z:"near",x:[57,71],types:["windupbunny","blockfox","teddybear"],max:6,w:.45},
-    {z:"deep",x:[72,86],types:["teddybear","toydragonet","toydragonet","blockfox"],max:7,w:.30},
+    {z:"deep",x:[72,91],types:["teddybear","toydragonet","toydragonet","blockfox"],max:7,w:.30},
   ]:S.region==="candy"?[
     {z:"grass",x:[48,56],types:["lollipopbunny","lollipopbunny","marshfairy"],max:3,w:.25},
     {z:"near",x:[57,71],types:["lollipopbunny","chocfox","marshfairy"],max:6,w:.45},
-    {z:"deep",x:[72,86],types:["marshfairy","candydragonet","candydragonet","chocfox"],max:7,w:.30},
+    {z:"deep",x:[72,91],types:["marshfairy","candydragonet","candydragonet","chocfox"],max:7,w:.30},
   ]:S.region==="seasons"?[
     {z:"grass",x:[48,56],types:["sakurabunny","sakurabunny","fireflyfairy"],max:3,w:.25},
     {z:"near",x:[57,71],types:["sakurabunny","maplefox","fireflyfairy"],max:6,w:.45},
-    {z:"deep",x:[72,86],types:["fireflyfairy","seasondeer","seasondeer","maplefox"],max:7,w:.30},
+    {z:"deep",x:[72,91],types:["fireflyfairy","seasondeer","seasondeer","maplefox"],max:7,w:.30},
   ]:S.region==="rainbow"?[
     {z:"grass",x:[48,56],types:["prismbunny","prismbunny","colorbird"],max:3,w:.25},
     {z:"near",x:[57,71],types:["prismbunny","rainfox","colorbird"],max:6,w:.45},
-    {z:"deep",x:[72,86],types:["colorbird","rainbowdragonet","rainbowdragonet","rainfox"],max:7,w:.30},
+    {z:"deep",x:[72,91],types:["colorbird","rainbowdragonet","rainbowdragonet","rainfox"],max:7,w:.30},
   ]:S.region==="dream"?[
     {z:"grass",x:[48,56],types:["pillowbunny","pillowbunny","cottonmoth"],max:3,w:.25},
     {z:"near",x:[57,71],types:["pillowbunny","moonfox","cottonmoth"],max:6,w:.45},
-    {z:"deep",x:[72,86],types:["cottonmoth","dreamdragonet","dreamdragonet","moonfox"],max:7,w:.30},
+    {z:"deep",x:[72,91],types:["cottonmoth","dreamdragonet","dreamdragonet","moonfox"],max:7,w:.30},
   ]:S.region==="time"?[
     {z:"grass",x:[48,56],types:["clockrabbit","clockrabbit","memorymoth"],max:3,w:.25},
     {z:"near",x:[57,71],types:["clockrabbit","hourglassfox","memorymoth"],max:6,w:.45},
-    {z:"deep",x:[72,86],types:["memorymoth","timedragonet","timedragonet","hourglassfox"],max:7,w:.30},
+    {z:"deep",x:[72,91],types:["memorymoth","timedragonet","timedragonet","hourglassfox"],max:7,w:.30},
   ]:S.region==="star"?[
     {z:"grass",x:[48,56],types:["nebularabbit","nebularabbit","cometfox"],max:3,w:.25},
     {z:"near",x:[57,71],types:["nebularabbit","cometfox","moonmoth"],max:6,w:.45},
-    {z:"deep",x:[72,86],types:["moonmoth","galaxydragon","galaxydragon","cometfox"],max:7,w:.30},
+    {z:"deep",x:[72,91],types:["moonmoth","galaxydragon","galaxydragon","cometfox"],max:7,w:.30},
   ]:S.region==="volcano"?[
     {z:"grass",x:[48,56],types:["emberfox","emberfox","ashmoth"],max:3,w:.25},
     {z:"near",x:[57,71],types:["emberfox","ashmoth","lavagolem"],max:6,w:.45},
-    {z:"deep",x:[72,86],types:["ashmoth","lavagolem","obsidianserpent","obsidianserpent"],max:7,w:.30},
+    {z:"deep",x:[72,91],types:["ashmoth","lavagolem","obsidianserpent","obsidianserpent"],max:7,w:.30},
   ]:S.region==="deep"?[
     {z:"grass",x:[48,56],types:["shrimp","shrimp","clam"],max:3,w:.25},
     {z:"near",x:[57,71],types:["shrimp","clam","lanternfish"],max:6,w:.45},
-    {z:"deep",x:[72,86],types:["lanternfish","coralserpent","coralserpent","clam"],max:7,w:.30},
+    {z:"deep",x:[72,91],types:["lanternfish","coralserpent","coralserpent","clam"],max:7,w:.30},
   ]:S.region==="sky"?[
     {z:"grass",x:[48,56],types:["cloudsheep","cloudsheep","windfairy"],max:3,w:.25},
     {z:"near",x:[57,71],types:["cloudsheep","windfairy","starbat"],max:6,w:.45},
-    {z:"deep",x:[72,86],types:["windfairy","starbat","rainbowserpent","rainbowserpent"],max:7,w:.30},
+    {z:"deep",x:[72,91],types:["windfairy","starbat","rainbowserpent","rainbowserpent"],max:7,w:.30},
   ]:S.region==="sea"?[
     {z:"grass",x:[48,56],types:["crab","crab","gull"],max:3,w:.25},
     {z:"near",x:[57,71],types:["crab","gull","jelly"],max:6,w:.45},
-    {z:"deep",x:[72,86],types:["jelly","octo","octo","gull"],max:7,w:.30},
+    {z:"deep",x:[72,91],types:["jelly","octo","octo","gull"],max:7,w:.30},
   ]:S.region==="snow"?[
     {z:"grass",x:[48,56],types:["snowbunny","snowbunny","iceling"],max:3,w:.25},
     {z:"near",x:[57,71],types:["snowbunny","iceling","frostwolf"],max:6,w:.45},
-    {z:"deep",x:[72,86],types:["iceling","frostwolf","yeti","yeti"],max:7,w:.30},
+    {z:"deep",x:[72,91],types:["iceling","frostwolf","yeti","yeti"],max:7,w:.30},
   ]:[
     {z:"grass",x:[48,56],types:WILD_MONSTERS.slice(0,5),max:3,w:.22},
     {z:"near",x:[57,71],types:WILD_MONSTERS.slice(0,Math.min(9,5+S.star*2)),max:6,w:.46},
-    {z:"deep",x:[72,86],types:WILD_MONSTERS.slice(4,Math.min(12,8+S.star)),max:7,w:.32},
-  ]).filter(o=>zoneCount(o.z)<o.max);
+    {z:"deep",x:[72,91],types:WILD_MONSTERS.slice(4,Math.min(12,8+S.star)),max:7,w:.32},
+  ]);
+  zones.push({z:"far",x:[92,110],types:zones[zones.length-1].types,max:5,w:.22}); // 遠方敵對區：同深處怪種，唔圍村
+  zones=zones.filter(o=>zoneCount(o.z)<o.max);
   if(!zones.length)return false;
-  let roll=Math.random(),zone=zones[zones.length-1];
+  let roll=Math.random()*zones.reduce((a,o)=>a+o.w,0),zone=zones[zones.length-1]; // 按總權重抽，遠方區有固定生成率
   for(const o of zones){if(roll<o.w){zone=o;break;}roll-=o.w;}
   for(let tries=0;tries<14;tries++){
     const x=rnd(zone.x[0],zone.x[1])*TILE,y=rnd(1.5,MH-1.5)*TILE;
@@ -4469,7 +4497,7 @@ function residentDecide(r){
     if(goAnyBuilding(r,["food","bakery","flower","weapon","armor","talisman","icetea","snowgear","fishmarket","dockshop","beachcafe"],{type:"sell",dur:3}))return;
   }
   if(r.job==="管家"&&roll<.75){
-    const spots=[[20,12],[20,15],[38,13],[8,13],[28,13],[13,6],[35,19]];
+    const spots=[[20,12],[20,15],[38,13],[8,13],[28,13],[13,6],[35,19],[10,33],[30,33],[20,41],[38,41]];
     const s=pick(spots);
     if(goTo(r,s[0],s[1],{type:"patrol",dur:2.4}))return;
   }
@@ -4495,7 +4523,7 @@ function residentDecide(r){
     }
   }
   if(r.job==="拾荒者"&&roll<.6){ // 去荒野邊緣等戰利品
-    if(goTo(r,irnd(48,54),irnd(3,32),{type:"wait",dur:2.5}))return; // 過渡草原等戰利品
+    if(goTo(r,irnd(48,56),irnd(3,44),{type:"wait",dur:2.5}))return; // 過渡草原等戰利品，唔深入敵對區
   }
   // 閒逛 / 社交
   if(roll<.35&&hasBuilding("flower")&&!hasPers(r,"shy")){
@@ -4505,7 +4533,7 @@ function residentDecide(r){
     if(goTo(r,irnd(11,16),irnd(20,23),{type:"wait",dur:3.2}))return;
   }
   if(hasPers(r,"musician")&&roll<.5&&goAnyBuilding(r,["stage","feast","flower"],{type:"admire",dur:2.6}))return;
-  const spots=[[20,12],[19,15],[22,15],[10,13],[30,13],[20,6],[13,19],[34,13],[5,13],[28,19],[7,6],[38,19]];
+  const spots=[[20,12],[19,15],[22,15],[10,13],[30,13],[20,6],[13,19],[34,13],[5,13],[28,19],[7,6],[38,19],[10,33],[30,33],[20,41],[8,41],[34,41]]; // 核心村民村內＋南面擴區生活，唔出城亂行
   const s=pick(spots);
   if(!goTo(r,s[0]+irnd(-1,1),s[1]+irnd(-1,1),{type:"wait",dur:rnd(1.5,3.5)})){
     r.state="idle";r.timer=rnd(.5,1.5);
@@ -4979,8 +5007,8 @@ function updateResident(r,dt){
     if(r.hp<r.maxhp*.42){r.state="idle";r.timer=0;r.explorePt=null;return;}
     // 隨機打怪味道：出城探索自己扇區，行到先逐隻遇到，唔係全知衝去最近怪
     if(!r.explorePt||dist(r,r.explorePt)<50){
-      const sectorY=2+(r.id%6)*5.4; // 每人唔同南北扇區，分散探索
-      const deepBias=clamp((r.level-2)*3+(S.star-1)*2,0,16);
+      const sectorY=2+(r.id%8)*5.6; // 每人唔同南北扇區，分散探索成個大世界
+      const deepBias=clamp((r.level-2)*4+(S.star-1)*3,0,34); // 等級／星級愈高，出城路程愈遠，去到遠方敵對區
       r.explorePt={x:rnd(50+deepBias,66+deepBias)*TILE,
         y:clamp(sectorY+rnd(-3,3),1.5,(S.region==="sea"?28.5:MH-1.5))*TILE};
     }
@@ -5421,7 +5449,7 @@ const viewScale=()=>coverScale()*cam.zoom;
    橫屏：可縮到啱啱睇晒全村加荒野，兩邊以森林草地補景填滿，唔留空白 */
 const zoomMin=()=>CW<CH?1:Math.min(CW/WW,CH/WH)/coverScale();
 function defaultCam(){ // 預設放大睇清 Q 版角色同建築，拖動／雙指先睇全村
-  const target=CW<CH?0.72:0.92; // 目標螢幕比例（世界 px : 螢幕 px）
+  const target=CW<CH?0.62:0.80; // 目標螢幕比例：地圖放大後預設睇闊啲，拖動／雙指縮放填滿畫面
   cam.zoom=cam.targetZoom=clamp(target/coverScale(),zoomMin(),4.2);
   cam.x=20.5*TILE-CW/viewScale()/2;
   cam.y=13.5*TILE-CH/viewScale()/2;
@@ -5446,8 +5474,8 @@ function prerenderGround(){
   const snowMap=S.region==="snow";
   const seaMap=S.region==="sea";
   const isStreet=(x,y)=>(BRIDGE_Y.includes(y)&&x<45)||
-    ([6,13,20,21,28,35].includes(x)&&y<28)||
-    ((y===6||y===19||y===26)&&x<44)||(x>=17&&x<=23&&y>=11&&y<=15);
+    ([6,13,20,21,28,35].includes(x)&&y<42)||
+    ((y===6||y===19||y===26||y===33||y===41)&&x<44)||(x>=17&&x<=23&&y>=11&&y<=15);
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){
     const h=hash2(x,y),h2=hash2(x*7+13,y*11+5);
     if(RIVER_X.includes(x)&&!BRIDGE_Y.includes(y))continue; // 河水動態畫
@@ -5458,12 +5486,13 @@ function prerenderGround(){
     if(zone==="near")sx=h<.24?128:(h<.34?192:(h<.78?0:64)); // 近村荒野：草泥混合
     if(zone==="deep")sx=h<.5?192:(h<.72?128:(h<.88?64:0)); // 深處荒野泥地為主
     if(x>=78&&y<=6)sx=192; // 迷宮入口泥地
-    if(y>=28&&x<44)sx=h<.8?0:64; // 城鎮南面花園草地
+    if(y>=28&&x<44)sx=h<.8?0:64; // 城鎮南面花園／擴區草地
+    if(y>=42&&y<=46&&((x>=2&&x<=12)||(x>=28&&x<=41)))sx=(x+y)%2?128:192; // 南面農田田壟
     if(isStreet(x,y))sx=256; // 石板街／廣場
     if(x===44||x===47)sx=h<.65?320:0; // 河岸沙地
     if(pondTiles.has((x+1)+","+y)||pondTiles.has((x-1)+","+y)||pondTiles.has(x+","+(y+1))||pondTiles.has(x+","+(y-1)))sx=320; // 池塘沙岸
     if(BRIDGE_Y.includes(y)&&RIVER_X.includes(x))sx=384; // 橋板
-    if(BRIDGE_Y.includes(y)&&x>=48&&x<72)sx=128; // 荒野小徑（深處消失）
+    if(BRIDGE_Y.includes(y)&&x>=48&&x<103)sx=128; // 荒野小徑一路去迷宮同遠方營地
     tile(sx,x,y);
     const px=x*TILE,py=y*TILE;
     if(snowMap){
@@ -5477,7 +5506,7 @@ function prerenderGround(){
           g.arc(px+6+hash2(x+i,y)*28,py+6+hash2(x,y+i)*28,1.7,0,7);g.fill();}}
       if(h>.78&&!street){g.strokeStyle="rgba(140,190,230,.55)";g.lineWidth=1.6;
         g.beginPath();g.ellipse(px+20,py+22,13,5,0,0,7);g.stroke();}
-      if(BRIDGE_Y.includes(y)&&x>=48&&x<72){
+      if(BRIDGE_Y.includes(y)&&x>=48&&x<103){
         g.fillStyle="rgba(190,215,240,.75)";g.fillRect(px,py+13,TILE,14);}
     }
     if(seaMap){
@@ -6252,6 +6281,20 @@ function prerenderGround(){
   g.beginPath();g.ellipse(83.5*TILE,3*TILE,38,40,0,Math.PI,0);g.fill();
   g.fillStyle="rgba(140,110,220,.35)";
   g.beginPath();g.ellipse(83.5*TILE,2.2*TILE,26,16,0,0,7);g.fill();
+  // 遠方敵對營地：帳篷＋營火＋木柵，半開放世界盡頭
+  [[100,9],[103,8],[106,10],[101,13],[105,14]].forEach(([tx,ty],i)=>{
+    const cx=(tx+.5)*TILE,by=(ty+1)*TILE;
+    g.fillStyle="rgba(0,0,0,.22)";g.beginPath();g.ellipse(cx,by-2,30,8,0,0,7);g.fill();
+    g.fillStyle=i%2?"#7a4a3a":"#6b4a5e";
+    g.beginPath();g.moveTo(cx-30,by);g.lineTo(cx,by-52);g.lineTo(cx+30,by);g.closePath();g.fill();
+    g.fillStyle="#2b1c22";g.beginPath();g.moveTo(cx-11,by);g.lineTo(cx,by-30);g.lineTo(cx+11,by);g.closePath();g.fill();
+    g.strokeStyle="#3a2a20";g.lineWidth=3;g.beginPath();g.moveTo(cx,by-52);g.lineTo(cx,by-64);g.stroke();
+    g.fillStyle="#e0483e";g.beginPath();g.moveTo(cx,by-64);g.lineTo(cx+16,by-58);g.lineTo(cx,by-52);g.closePath();g.fill();
+  });
+  g.strokeStyle="#6e451f";g.lineWidth=4;g.lineCap="round";
+  for(let i=0;i<9;i++){const fx=(98.6+i*1.25)*TILE;
+    g.beginPath();g.moveTo(fx,16.4*TILE);g.lineTo(fx,15.5*TILE);g.stroke();}
+  g.beginPath();g.moveTo(98.4*TILE,15.9*TILE);g.lineTo(108.8*TILE,15.9*TILE);g.stroke();
   [[80.9,3.1],[86.1,3.1]].forEach(([tx,ty])=>{
     g.fillStyle="#6e451f";g.fillRect(tx*TILE-2,ty*TILE-16,4,22);
     g.fillStyle="#ffb84d";g.beginPath();
@@ -7524,6 +7567,12 @@ function render(now){
       addLabel(51.5*TILE,17.2*TILE,L("🌿 過渡草原","🌿 Padang Transisi"),"name");
       addLabel(20.5*TILE,22.05*TILE,L("🎣 池塘","🎣 Kolam"),"name");
     }
+  }
+  if(s>=0.48){
+    addLabel(20.5*TILE,35.4*TILE,L("🌾 南面擴區・農田","🌾 Perluasan Selatan・Ladang"),"name");
+    addLabel(58.5*TILE,36.4*TILE,L("🎣 荒野湖","🎣 Danau Alam"),"name");
+    addLabel(103.5*TILE,6.2*TILE,L("🏕️ 遠方敵對營地","🏕️ Kamp Musuh Jauh"),"bad");
+    addLabel(95.5*TILE,26.5*TILE,L("🌲 遠方森林","🌲 Hutan Jauh"),"name");
   }
   const camp=IMG.p_campfire;
   if(camp.complete&&camp.naturalWidth){
@@ -8926,6 +8975,7 @@ function equipHtml(e){
 function locationName(r){
   const tx=Math.floor(r.x/TILE);
   const zone=zoneOfX(tx);
+  if(tx>=92)return L("遠方敵對區","Wilayah musuh jauh");
   if(zone==="deep")return L("深處荒野","Alam pedalaman");
   if(zone==="near")return L("近村荒野","Alam dekat desa");
   if(zone==="grass")return L("過渡草原","Padang transisi");
@@ -11487,7 +11537,7 @@ gold:Math.round(S.gold),pop:S.pop};}
 function metaText(m){return m?L("第"+m.year+"年 "+m.month+"月"+m.day+"日・★"+m.star+"・🪙"+m.gold+"・人氣"+m.pop,
 "Thn "+m.year+" bln "+m.month+" tgl "+m.day+"・★"+m.star+"・🪙"+m.gold+"・Pop "+m.pop):L("空","Kosong");}
 function serialize(){
-return JSON.stringify({v:3,lang:LANG,
+return JSON.stringify({v:3,mapV:2,lang:LANG,
 sound:{on:soundOn,music:musicOn,volume:volume},
 S:{gold:S.gold,pop:S.pop,star:S.star,materials:S.materials,knowledge:S.knowledge,
 foodStock:S.foodStock,elements:S.elements,year:S.year,month:S.month,day:S.day,dayT:S.dayT,
@@ -11562,6 +11612,7 @@ regionCache.home={monsters:[],loots:[]};regionCache.snow={monsters:[],loots:[]};
 S.lastEvent=d.lastEvent||null;
 // 居民重建：新存檔有身份資料；舊存檔按 PEOPLE 次序對應
 const savedResidents=d.residents;
+const mapScale=(d.mapV>=2)?1:TILE/40; // 舊地圖 TILE=40，座標按比例搬去放大地圖，唔走位
 residents.length=0;
 savedResidents.forEach((rd,i)=>{
   const base=PEOPLE[i];
@@ -11573,6 +11624,7 @@ savedResidents.forEach((rd,i)=>{
   if(wanderer)NAME_ID[name]=wanderer[3];
   const childName=(typeof CHILD_NAMES!=="undefined")?CHILD_NAMES.find(w=>w[0]===name):null;
   if(childName)NAME_ID[name]=childName[1];
+  if(rd.x!=null)rd.x*=mapScale; if(rd.y!=null)rd.y*=mapScale;
   const r=makeResidentObject(name,job,core,trait,
     rd.x!=null?rd.x:20.5*TILE,rd.y!=null?rd.y:13.5*TILE,
     {sprite:rd.sprite||(base?base[2]:"villager"),
@@ -60305,7 +60357,7 @@ window.continueGame=function(){
   const chiefFoodType=t=>/food|bakery|feast|cafe|icetea|fishmarket/.test(t);
   const chiefRestType=t=>/inn|spa|onsen/.test(t);
   function chiefPatrol(){
-    return goChiefSpot([[38,13],[8,13],[20,6],[20,19],[34,13],[13,19],[28,6],[5,13]],
+    return goChiefSpot([[38,13],[8,13],[20,6],[20,19],[34,13],[13,19],[28,6],[5,13],[10,33],[30,33],[20,41],[38,41]],
       {type:"patrol",dur:2.6,destLabel:["巡村路線","Rute patroli"]});
   }
   function chiefVisit(){return goChiefBuilding(null,{type:"visit",dur:rnd(2.6,3.8)},true);}
@@ -60465,7 +60517,8 @@ window.continueGame=function(){
       r.greetN=Math.max(0,Math.round(e.greetN||0));
       if(e.region===S.region&&e.x!=null&&e.y!=null){
         r.region=S.region;
-        r.x=clamp(e.x,20,WW-20);r.y=clamp(e.y,20,WH-20);
+        const chiefScale=(d&&d.mapV>=2)?1:TILE/40; // 舊存檔村長座標同步遷移
+        r.x=clamp(e.x*chiefScale,20,WW-20);r.y=clamp(e.y*chiefScale,20,WH-20);
         r.state="idle";r.timer=.6;r.path=null;r.act=null;
         const t=tileOf(r);
         if(tileBlocked(t.x,t.y))chiefResetToPlaza();
