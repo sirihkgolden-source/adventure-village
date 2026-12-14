@@ -1,4 +1,9 @@
-est.stage=3;
+境花園。",
+      "Misi mimpi ① selesai: kapas mimpi lengkap, lentera alun-alun bulan menyala. Popularitas +5. Berikutnya, jaga taman mimpi."));}
+  else if(st===1){S.r17.quest.stage=2;S.festivalTokens+=2;addPop(5);
+    log("🌙 "+L("夢境任務②完成：夢境花園守護成功，紀念幣＋2、人氣＋5。下一步，同阿夢、棉兒、老枕深談。",
+      "Misi mimpi ② selesai: taman mimpi terjaga, koin +2, popularitas +5. Berikutnya, ngobrol dengan A-Meng, Mian'er, Pak Bantal."));}
+  else if(st===2){S.r17.quest.stage=3;
     residents.filter(r=>r.core).forEach(r=>gainXp(r,75));
     log("🌙 "+L("夢境任務③完成：夢境居民深談完成，核心同伴經驗上升。下一步，主辦月亮橋慶典。",
       "Misi mimpi ③ selesai: ngobrol warga mimpi selesai, pengalaman teman inti naik. Berikutnya, selenggarakan Festival Jembatan Bulan."));}
@@ -10714,11 +10719,4 @@ function r26GeneralDaily(){
     }
   });
 }
-function r26SpyAction(act){
-  const d=ensureR26(),e=ensureEnemy(),sn=d.spyNet;
-  if(act==="plant"){
-    if(sn.planted){toast(L("已經有間諜喺黑風寨入面。","Sudah ada mata-mata di dalam Angin Hitam."));return;}
-    if(S.gold<500){toast(L("派間諜入黑風寨要 500 金。","Mengirim mata-mata ke Angin Hitam butuh 500 emas."));sfx.boing();return;}
-    S.gold-=500;sn.planted=true;sn.level=1;
-    log("🕵️ "+L("間諜成功潛入黑風寨：每日偷情報／材料，破壞分區成功率上升。但有機會俾狐媚捉到。",
-      "Mata-mata berhasil meny
+function r26Spy
