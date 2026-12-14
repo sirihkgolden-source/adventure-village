@@ -1,4 +1,11 @@
-usup ke Angin Hitam: setiap hari mencuri info/bahan, peluang merusak distrik naik. Tapi bisa ditangkap Hu Mei."));
+Action(act){
+  const d=ensureR26(),e=ensureEnemy(),sn=d.spyNet;
+  if(act==="plant"){
+    if(sn.planted){toast(L("已經有間諜喺黑風寨入面。","Sudah ada mata-mata di dalam Angin Hitam."));return;}
+    if(S.gold<500){toast(L("派間諜入黑風寨要 500 金。","Mengirim mata-mata ke Angin Hitam butuh 500 emas."));sfx.boing();return;}
+    S.gold-=500;sn.planted=true;sn.level=1;
+    log("🕵️ "+L("間諜成功潛入黑風寨：每日偷情報／材料，破壞分區成功率上升。但有機會俾狐媚捉到。",
+      "Mata-mata berhasil menyusup ke Angin Hitam: setiap hari mencuri info/bahan, peluang merusak distrik naik. Tapi bisa ditangkap Hu Mei."));
     sfx.good();
   }else if(act==="sweep"){
     if(S.gold<250){toast(L("反間大掃除要 250 金。","Pembersihan anti-mata-mata butuh 250 emas."));sfx.boing();return;}
@@ -14058,11 +14065,4 @@ const R57_TOPICS={
     line:["城牆裂一條縫唔補，敵人就會由嗰度入。守備唔係怕死，係俾街坊瞓得安樂。",
           "Retakan tembok yang tidak ditambal akan jadi pintu musuh. Pertahanan bukan takut mati, tapi agar warga tidur nyenyak."],
     reply:["今晚我親自巡城牆，衛隊操練加倍。",
-           "Malam ini kupatroli tembok sendiri, latihan pengawal digandakan."]},
-  rich:{icon:"🪙",name:["散財濟民","Berbagi untuk Rakyat"],
-    line:["國庫滿到溢，街坊碗入面冇肉，咁嘅富貴係假嘅。散啲出去，國家先真係富。",
-          "Kas meluap tapi mangkuk warga kosong, itu kemakmuran palsu. Bagikan sebagian, barulah negara benar-benar kaya."],
-    reply:["受教。開倉濟民，唔等節慶。",
-           "Baik. Lumbung dibuka untuk rakyat, tidak menunggu festival."]},
-  peace:{icon:"🌿",name:["守成","Menjaga Kemakmuran"],
-    line:["樣樣都好，先係最難守。唔好貪新功
+           "Malam ini kupatroli tembok sendiri, latihan p
