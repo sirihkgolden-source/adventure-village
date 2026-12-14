@@ -1,0 +1,3653 @@
+e(a.owner)+"攻陷"+cityName(cityId)+
+          "（原屬"+ownerName(defOwner)+"）：攻方戰力"+Math.round(atk)+
+          " 對守方"+Math.round(def)+"。攻方傷亡"+aLoss+"、守村村民傷亡"+
+          gLoss+"、民眾傷亡逃散"+popLoss+"，繳獲"+loot+"金，留守"+
+          aSurv+"人駐守，村莊歸屬同勢力色已更新。",
+          ownerName(a.owner)+" merebut "+cityName(cityId)+": kekuatan "+
+          Math.round(atk)+" lawan "+Math.round(def)+". Korban penyerang "+
+          aLoss+", penjaga "+gLoss+", warga "+popLoss+", rampasan "+loot+
+          " emas, "+aSurv+" tinggal menjaga."));
+        removeArmy(a);
+      }
+      if(gSurv>=3&&defOwner!=="neutral"){
+        const ghost={id:0,owner:defOwner,from:cityId,path:[cityId],seg:0,segDays:1,prog:0,
+          troops:gSurv,comp:null,grain:6,grainNeed:6,morale:45,kind:"return",
+          state:"march",targetArmy:null};
+        wmEnsure().armies.push(ghost);
+        sendHome(ghost,gSurv);
+      }
+      if(defOwner!=="neutral"&&defOwner!=="player"){
+        try{const f=ensureR30().factions[defOwner];
+          f.relPlayer=clamp(f.relPlayer+(a.owner==="player"?-25:0),-100,100);}catch(e){}
+      }
+      syncTerritory();
+    }else{
+      s.garrison=gSurv;
+      wmLog("🛡️ "+L(cityName(cityId)+"守住啦！"+ownerName(defOwner)+"守村村民擊退"+ownerName(a.owner)+"出征村民隊：攻方傷亡 "+aLoss+"、守村村民傷亡 "+gLoss+"，木柵同援村隊決定勝負。",
+        cityName(cityId)+" bertahan! Garnisun "+ownerName(defOwner)+" memukul mundur penyerang "+ownerName(a.owner)+": korban penyerang "+aLoss+", bertahan "+gLoss+"."),
+        true);
+      addReport("🛡️ "+L(cityName(cityId)+"守住（"+ownerName(defOwner)+
+        "）：攻方"+ownerName(a.owner)+"戰力"+Math.round(atk)+
+        " 對守方"+Math.round(def)+"。攻方傷亡"+aLoss+
+        "、守村村民傷亡"+gLoss+"、民眾傷亡逃散"+popLoss+
+        "，攻方餘部帶傷沿泥路返村休養。",
+        cityName(cityId)+" bertahan ("+ownerName(defOwner)+"): penyerang "+
+        ownerName(a.owner)+" kekuatan "+Math.round(atk)+" lawan "+
+        Math.round(def)+". Korban penyerang "+aLoss+", penjaga "+gLoss+
+        ", warga "+popLoss+"."));
+      if(defOwner==="player")wmEnsure().stats.defended++;
+      toast("🛡️ "+L(cityName(cityId)+"守住",""+cityName(cityId)+" bertahan"),5200);
+      sendHome(a,aSurv);
+    }
+    try{updateHUD();}catch(e){}
+    refreshWmPanels();
+  }
+  function arriveNode(a){
+    const node=a.path[a.seg];
+    const owner=ownerOf(node);
+    const isFinal=a.seg>=a.path.length-1;
+    if(a.kind==="intercept"&&isFinal){
+      const target=wmEnsure().armies.find(x=>x.id===a.targetArmy);
+      if(target&&target.state==="march"&&
+         (target.path[target.seg]===node||target.to===node)){
+        /* 敵方村民隊啱啱到／離開呢座村，截擊村民隊即刻村外迎戰，唔好等到人走咗先埋伏 */
+        fieldBattle(a,target,L(cityName(node)+"村外","luar "+cityName(node)));
+        refreshWmPanels();return;
+      }
+      if(target&&target.state==="march"){
+        a.state="wait";a.waitDays=0;
+        wmLog("🎯 "+L(ownerName(a.owner)+"截擊村民隊到達"+cityName(node)+"村外埋伏，等"+ownerName(target.owner)+"村民隊行到。",
+          "Tim warga pencegat "+ownerName(a.owner)+" tiba di luar "+cityName(node)+" dan menyergap, menunggu tim warga "+ownerName(target.owner)+"."),
+          a.owner==="player");
+        refreshWmPanels();return;
+      }
+      sendHome(a,a.troops);return;
+    }
+    if(a.kind==="return"&&isFinal){
+      removeArmy(a);arriveHome(a,node,a.troops);refreshWmPanels();return;
+    }
+    if(a.kind==="reinforce"&&isFinal){
+      if(owner===a.owner||allied(a.owner,owner)){
+        cityState(node).garrison+=a.troops;
+        wmLog("🛡️ "+L(ownerName(a.owner)+"村民援村隊 "+a.troops+" 人到達"+cityName(node)+"，守村村民增至 "+cityState(node).garrison+"。行軍及時，村莊守得穩啲。",
+          "Bala bantuan warga "+ownerName(a.owner)+" "+a.troops+" orang tiba di "+cityName(node)+", penjaga desa jadi "+cityState(node).garrison+"."),
+          a.owner==="player"||owner==="player");
+        if(a.owner==="player"&&a.villagers)stationVillagers(a.villagers,node);
+        removeArmy(a);
+      }else{
+        /* 目標村已陷落：援村隊變攻村軍 */
+        a.kind="invade";siegeBattle(a,node);
+      }
+      refreshWmPanels();return;
+    }
+    if(a.kind==="invade"){
+      if(owner===a.owner||allied(a.owner,owner)){
+        if(isFinal){cityState(node).garrison+=a.troops;
+          if(a.owner==="player"&&a.villagers)stationVillagers(a.villagers,node);
+          removeArmy(a);}
+        else advanceSeg(a);
+        refreshWmPanels();return;
+      }
+      /* 攻村（中途敵村都要打，唔可以穿村瞬移） */
+      const wasFinal=isFinal,path=a.path.slice(),seg=a.seg;
+      siegeBattle(a,node);
+      /* 攻陷中途村後，餘部繼續行軍去最終目標 */
+      if(!wasFinal&&ownerOf(node)===a.owner&&a.troops>=3&&wmEnsure().armies.includes(a)){
+        a.path=path;a.seg=seg;advanceSeg(a);
+      }
+      refreshWmPanels();return;
+    }
+    if(!isFinal)advanceSeg(a);
+  }
+  function advanceSeg(a){
+    a.seg++;a.prog=0;
+    const e=ADJ[a.path[a.seg]].find(x=>x.to===a.path[a.seg+1]);
+    a.segDays=e?e.days:2;
+  }
+  function stepArmies(dtDays){
+    const w=wmEnsure();
+    /* 受傷村民休息停工，養好先返崗位 */
+    residents.forEach(r=>{
+      if(!(r.restLeft>0))return;
+      r.restLeft-=dtDays;
+      r.hp=clamp(r.hp+dtDays*r.maxhp*.34,1,r.maxhp);
+      r.energy=clamp((r.energy||50)+dtDays*26,0,100);
+      if(r.restLeft<=0){
+        if(r.hp<r.maxhp*.55){r.restLeft=.6;return;}
+        r.restLeft=0;r.state="idle";r.timer=rnd(.3,1.2);
+        wmLog("💪 "+L(r.name+"（"+r.job+"）休息好，返崗位工作。",
+          r.name+" sudah pulih dan kembali bekerja."),false);
+        try{setMood(r,"💪復工",2.6);}catch(e){}
+      }
+    });
+    syncVillagerPositions(performance.now());
+    /* 別村冒險者打怪升級、怪物攻村、條件式發展，拖去邊村都見到進行中 */
+    stepVillageSim(dtDays);
+    w.aiT=(w.aiT||0)+dtDays;
+    if(w.aiT>4){w.aiT=0;try{aiInvadeCheck();}catch(e){}}
+    /* 截擊等候超時／目標消失就返村 */
+    w.armies.slice().forEach(a=>{
+      if(a.state!=="wait")return;
+      a.waitDays+=dtDays;
+      const target=w.armies.find(x=>x.id===a.targetArmy);
+      if(!target||a.waitDays>7){
+        wmLog("🎯 "+L(ownerName(a.owner)+"截擊村民隊等唔到敵方村民隊，撤返村莊。",
+          "Tim warga pencegat "+ownerName(a.owner)+" tidak bertemu musuh, kembali ke desa."),a.owner==="player");
+        sendHome(a,a.troops);
+      }
+    });
+    /* 行軍推進＋糧草 */
+    w.armies.slice().forEach(a=>{
+      if(a.state!=="march"||!w.armies.includes(a))return;
+      let left=dtDays,guard=0;
+      while(left>0&&a.state==="march"&&w.armies.includes(a)&&guard++<8){
+        const step=Math.min(left,Math.max(0,a.segDays-a.prog));
+        a.prog+=step;left-=step;
+        a.grain-=a.troops*.09*step;
+        if(a.grain<=0){
+          a.grain=0;a.morale=clamp(a.morale-6*step,20,100);
+          if(Math.random()<step*.5&&a.troops>4)a.troops-=1;
+          if(!a.starved){
+            a.starved=true;
+            wmLog("🌾 "+L(ownerName(a.owner)+"行軍村民隊糧草耗盡，士氣下降兼有人掉隊。行軍要計糧，唔好貪遠。",
+              "Logistik tim warga mars "+ownerName(a.owner)+" habis, moral turun dan ada yang tertinggal."),a.owner==="player");
+          }
+        }
+        if(a.prog>=a.segDays-.0001){
+          a.seg++;a.prog=0;
+          arriveNode(a);
+          if(w.armies.includes(a)&&a.state==="march"&&a.seg<a.path.length-1){
+            const e=ADJ[a.path[a.seg]].find(x=>x.to===a.path[a.seg+1]);
+            a.segDays=e?e.days:2;
+          }
+        }else break;
+      }
+    });
+    /* 途中相遇：同一條路相向而行嘅敵方村民隊野戰 */
+    const list=w.armies.filter(a=>a.state==="march");
+    for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
+      const a=list[i],b=list[j];
+      if(!w.armies.includes(a)||!w.armies.includes(b))continue;
+      if(a.owner===b.owner||allied(a.owner,b.owner))continue;
+      const aFrom=a.path[a.seg],aTo=a.path[a.seg+1];
+      const bFrom=b.path[b.seg],bTo=b.path[b.seg+1];
+      if(aFrom===bTo&&aTo===bFrom){
+        const pa=armyPos(a),pb=armyPos(b);
+        if(Math.hypot(pa.x-pb.x,pa.y-pb.y)<2.2){
+          fieldBattle(a,b,L(cityName(aFrom)+"至"+cityName(aTo)+"村路",
+            "jalan "+cityName(aFrom)+" ke "+cityName(aTo)));
+        }
+      }
+    }
+    updateWmButton();
+  }
+  /* ---------- 每日：經濟、招募、AI 外交同出兵 ---------- */
+  function wmDaily(){
+    const w=wmEnsure();
+    syncTerritory();
+    WM_CITIES.forEach(c=>{
+      const s=w.cities[c.id];
+      const income=Math.round(10+s.lvl*9+s.market*11+s.pop*.06);
+      if(s.owner==="player"){
+        if(!isFinite(S.gold)||S.gold<0)S.gold=0;
+        S.gold+=income;S.foodStock+=2+s.market;
+        const upkeep=Math.round(s.garrison*.22);
+        /* 硬規則：維護費最多扣到金幣歸零，唔准負金；欠額扣民心並提示 */
+        const paid=Math.min(S.gold,upkeep),shortfall=upkeep-paid;
+        S.gold-=paid;
+        if(shortfall>0){
+          s.loyalty=clamp(s.loyalty-2,5,100);
+          wmLog("⚠️ "+L(cityName(c.id)+"守村維護費要 "+upkeep+" 金，村庫只俾到 "+
+            paid+" 金，欠 "+shortfall+" 金（金幣扣到 0 為止，唔會負數），民心下降。快啲賺錢或者減守村人手。",
+            "Biaya penjaga "+cityName(c.id)+" perlu "+upkeep+" emas, kas hanya mampu "+
+            paid+", kurang "+shortfall+" (emas berhenti di 0, tidak negatif), loyalitas turun."),true);
+        }
+      }else if(s.owner!=="neutral"){
+        try{const f=ensureR30().factions[s.owner];
+          f.gold=clamp(f.gold+income,0,9000);}catch(e){}
+      }
+      /* 村庫經濟：農田產糧、人口守村冒險者食糧、市集稅收入金庫，
+         打怪戰利品另外入庫；冇糧就停發展、民心跌，唔會無條件升星 */
+      if(c.id==="capital"){
+        s.lvl=clamp(Math.round(S.star||1),1,5);
+        s.food=Math.floor(S.foodStock);s.gold=Math.floor(S.gold);
+      }else{
+        s.gold=clamp(s.gold+Math.round(income*.45)+s.market*3,0,9999);
+        const foodProd=s.fields*7+s.market*2;
+        const foodUse=s.pop*.06+s.garrison*.02+(s.adv?s.adv.length:0)*.35;
+        s.food=clamp(s.food+foodProd-foodUse,0,999);
+        if(Math.random()<.4)s.mat=clamp(s.mat+1,0,999);
+        if(s.overlord&&cityState(s.overlord).owner==="neutral"){
+          const tribute=Math.min(12,Math.floor(s.gold*.04));
+          if(tribute>0){s.gold-=tribute;
+            cityState(s.overlord).gold=clamp(cityState(s.overlord).gold+tribute,0,9999);}
+        }
+      }
+      /* 守村村民招募：有糧有金先補人手，有上限 */
+      const cap=26+s.lvl*16+s.barracks*10+s.wall*4;
+      if(s.garrison<cap&&Math.random()<.55){
+        if(c.id==="capital"){
+          if(S.gold>=24){S.gold-=12;s.garrison+=irnd(1,2);}
+        }else if(s.food>=30&&s.gold>=16){
+          s.gold-=16;s.food-=4;s.garrison+=irnd(1,2);
+        }
+      }
+      const popCap=55+s.lvl*45+s.market*8;
+      if(c.id!=="capital"){
+        if(s.food>=45&&s.pop<popCap&&Math.random()<.6)s.pop+=irnd(1,2);
+        else if(s.food<8&&s.pop>20){s.pop--;s.loyalty=clamp(s.loyalty-2,5,100);}
+      }
+      s.loyalty=clamp(s.loyalty+(s.garrison>18?.4:-.8)+(s.market>=2?.2:0)+
+        (c.id!=="capital"&&s.food<15?-1.2:.2),5,100);
+      if(s.loyalty<22&&s.owner!=="neutral"&&Math.random()<.08){
+        const old=s.owner;s.owner="neutral";s.garrison=Math.max(8,Math.round(s.garrison*.6));
+        wmLog("🔥 "+L(cityName(c.id)+"民心崩潰，脫離"+ownerName(old)+"變成中立。佔領唔治理，版圖守唔住。",
+          cityName(c.id)+" hati rakyat runtuh, lepas dari "+ownerName(old)+" jadi netral."),true);
+        syncTerritory();
+      }
+    });
+    aiDiplomacyAndWar();
+    try{updateHUD();}catch(e){}
+    refreshWmPanels();
+  }
+  function aiDiplomacyAndWar(){
+    const w=wmEnsure(),d=ensureR30(),today=absDayW();
+    const alive=R30_FACTIONS.filter(f=>d.factions[f.id].alive&&citiesOf(f.id).length);
+    /* AI 之間關係漂移、結盟、宣戰、停戰 */
+    for(let i=0;i<alive.length;i++)for(let j=i+1;j<alive.length;j++){
+      const A=alive[i],B=alive[j];
+      let drift=rnd(-.7,.7);
+      if(A.personality==="aggressive"||B.personality==="aggressive")drift-=.5;
+      if(A.personality==="commercial"&&B.personality==="commercial")drift+=.4;
+      r30AddRel(A.id,B.id,drift);
+      const rel=r30Rel(A.id,B.id);
+      if(!atWar(A.id,B.id)&&rel<-58&&Math.random()<.10){
+        d.wars[r30RelKey(A.id,B.id)]=today;
+        wmLog("⚔️ "+L(ownerName(A.id)+"向"+ownerName(B.id)+"宣戰！天下格局變，邊境村莊要小心行軍來犯。",
+          ownerName(A.id)+" menyatakan perang ke "+ownerName(B.id)+"! Situasi dunia berubah."),true);
+      }
+      if(atWar(A.id,B.id)&&(rel>-18||Math.random()<.015)){
+        delete d.wars[r30RelKey(A.id,B.id)];r30AddRel(A.id,B.id,20);
+        turnBackArmies(A.id,B.id);
+        wmLog("🕊️ "+L(ownerName(A.id)+"同"+ownerName(B.id)+"停戰，行軍中嘅出征村民隊撤返。",
+          ownerName(A.id)+" dan "+ownerName(B.id)+" gencatan senjata, tim warga penyerang mundur."),true);
+      }
+    }
+    /* AI 對玩家宣戰：領地階段或 GM 試玩先發生，唔好小村時期俾人滅 */
+    if(tierW()>=4||w.trial){
+      alive.forEach(def=>{
+        const f=d.factions[def.id];
+        if(!f.allied&&!atWar(def.id,"player")&&f.relPlayer<-48&&Math.random()<.06){
+          d.wars[r30RelKey(def.id,"player")]=today;
+          wmLog("⚔️ "+L(ownerName(def.id)+"向我方宣戰！佢哋嘅村民隊會沿路行軍嚟攻村，撳「🏘️ 天下」睇住行軍路線，派援村隊截擊。",
+            ownerName(def.id)+" menyatakan perang ke kita! Tim warganya akan mars menyerang desa, ketuk Dunia untuk melihat rute dan mencegat."),true);
+          toast("⚔️ "+L(ownerName(def.id)+"向我方宣戰",ownerName(def.id)+" menyatakan perang"),6000);
+        }
+      });
+    }
+    /* 援村隊／截擊：由鄰村村民放低工作出發，留守村人手同糧草 */
+    alive.forEach(def=>{
+      const myArmies=w.armies.filter(a=>a.owner===def.id);
+      const threatened=citiesOf(def.id).filter(cid=>
+        w.armies.some(a=>a.kind==="invade"&&a.to===cid&&a.owner!==def.id&&!allied(a.owner,def.id)));
+      if(!threatened.length||myArmies.length>=3)return;
+      const cid=threatened[0];
+      const invader=w.armies.find(a=>a.kind==="invade"&&a.to===cid);
+      const home=citiesOf(def.id).filter(x=>x!==cid&&
+        cityState(x).garrison>=24&&cityState(x).food>=30)
+        .sort((a,b)=>cityState(b).garrison-cityState(a).garrison)[0];
+      if(!home)return;
+      const troops=Math.min(cityState(home).garrison-10,
+        Math.max(10,Math.round((invader?invader.troops:16)*.85)));
+      if(troops<8)return;
+      if(invader&&Math.random()<.5)
+        dispatchArmy(def.id,home,cid,troops,"intercept",{targetArmy:invader.id});
+      else dispatchArmy(def.id,home,cid,troops,"reinforce");
+    });
+    /* 侵略：滿足星級人口糧食冒險者等級建築條件先出征，弱村唔亂打，
+       目標等級太低亦唔打（見 aiInvadeCheck） */
+    aiInvadeCheck();
+  }
+  function turnBackArmies(a,b){
+    wmEnsure().armies.slice().forEach(army=>{
+      if(army.kind!=="invade")return;
+      const targetOwner=ownerOf(army.to);
+      if((army.owner===a&&targetOwner===b)||(army.owner===b&&targetOwner===a)){
+        sendHome(army,army.troops);
+      }
+    });
+  }
+  /* ---------- 玩家操作 ---------- */
+  function wmFail(msg){toast(msg,5600);try{sfx.boing();}catch(e){}refreshWmPanels();}
+  function wmDispatchPlayer(){
+    const w=wmEnsure(),from=w.selFrom,to=w.selTo;
+    if(!from||!to){wmFail(L("先撳自己村莊做起點，再撳目標村莊。","Ketuk desa sendiri sebagai awal, lalu desa target."));return;}
+    if(ownerOf(from)!=="player"){wmFail(L("起點要係我方村莊，而家揀咗"+cityName(from)+"（"+ownerName(ownerOf(from))+"）。","Awal harus desa kita, sekarang "+cityName(from)+" ("+ownerName(ownerOf(from))+")."));return;}
+    if(from===to){wmFail(L("起點同目標一樣，揀另一座村。","Awal dan target sama, pilih desa lain."));return;}
+    const targetOwner=ownerOf(to);
+    const kind=(targetOwner==="player"||allied("player",targetOwner))?"reinforce":"invade";
+    const act=kind==="reinforce"?"reinforce":targetOwner==="neutral"?"attackNeutral":"attack";
+    const p=perm(act);
+    if(!p.ok){wmFail("🔒 "+p.msg);return;}
+    if(kind==="invade"&&targetOwner!=="neutral"&&!atWar("player",targetOwner)){
+      wmFail(L("未宣戰唔可以攻"+ownerName(targetOwner)+"嘅村。先喺下面外交區宣戰，村民隊先可以行軍入境。",
+        "Belum menyatakan perang, tidak bisa menyerang desa "+ownerName(targetOwner)+". Nyatakan perang dulu."));return;
+    }
+    const team=ensureTeam().slice();
+    if(team.length<3){wmFail(L("村民出征隊至少 3 人，而家 "+team.length+" 人。撳下面村民名組隊，受傷休息緊唔出得。",
+      "Tim warga minimal 3 orang, sekarang "+team.length+"."));return;}
+    const res=dispatchArmy("player",from,to,team.length,kind,{villagers:team});
+    if(!res.ok){wmFail(res.msg);return;}
+    toast((kind==="invade"?"⚔️ ":"🛡️ ")+L("村民隊 "+team.join("、")+" 放低工作，由"+cityName(from)+
+      "行軍去"+cityName(to)+"，約 "+res.days+" 日到，糧草 "+res.grain+"。主地圖睇住佢哋行。",
+      "Tim warga "+team.join(", ")+" meninggalkan pekerjaan, mars dari "+cityName(from)+
+      " ke "+cityName(to)+", sekitar "+res.days+" hari."),6500);
+    try{sfx.good();updateHUD();}catch(e){}
+    refreshWmPanels();
+  }
+  function wmIntercept(armyId){
+    const w=wmEnsure(),target=w.armies.find(a=>a.id===armyId);
+    if(!target){wmFail(L("嗰隊敵方村民隊已經唔喺度。","Tim warga musuh itu sudah tidak ada."));return;}
+    const p=perm("intercept");
+    if(!p.ok){wmFail("🔒 "+p.msg);return;}
+    const from=ownerOf(w.selFrom)==="player"?w.selFrom:"capital";
+    const team=ensureTeam().slice();
+    if(team.length<3){wmFail(L("截擊村民隊至少 3 人，先組隊或者等休息村民復工。","Tim pencegat warga minimal 3 orang."));return;}
+    const node=target.path[target.seg+1]||target.to;
+    const res=dispatchArmy("player",from,node,team.length,"intercept",
+      {targetArmy:target.id,villagers:team});
+    if(!res.ok){wmFail(res.msg);return;}
+    toast("🎯 "+L("截擊村民隊 "+team.join("、")+" 行軍去"+cityName(node)+"埋伏，等"+ownerName(target.owner)+"村民隊行到。",
+      "Tim pencegat warga "+team.join(", ")+" mars ke "+cityName(node)+" menyergap."),6500);
+    refreshWmPanels();
+  }
+  function wmRecruit(){
+    const p=perm("recruit");
+    if(!p.ok){wmFail("🔒 "+p.msg);return;}
+    if(S.gold<300||S.foodStock<10){wmFail(L("全村休養訓練要 300 金＋10 食物，而家金 "+Math.floor(S.gold)+"、食物 "+Math.floor(S.foodStock)+"，唔會扣嘢。",
+      "Istirahat dan latihan warga butuh 300 emas + 10 makanan."));return;}
+    S.gold-=300;S.foodStock-=10;
+    let healed=0;
+    residents.forEach(r=>{
+      if((r.region||"home")!=="home"||r.expedition)return;
+      r.hp=clamp(r.hp+r.maxhp*.45,1,r.maxhp);
+      r.energy=clamp((r.energy||50)+45,0,100);
+      r.hunger=clamp((r.hunger||50)+25,0,100);
+      if(r.restLeft>0&&r.hp>=r.maxhp*.7)r.restLeft=Math.min(r.restLeft,.4);
+      r.xp=(r.xp||0)+6;healed++;
+    });
+    wmLog("🍲 "+L("全村休養訓練："+healed+" 位村民食飽休息兼操練，HP同體力恢復，出征前狀態更好。",
+      "Istirahat dan latihan: "+healed+" warga pulih HP dan tenaga."),true);
+    toast("🍲 "+L("休養訓練完成，可出征村民 "+playerPool()+" 人","Istirahat selesai, warga siap berangkat "+playerPool()),4200);
+    try{sfx.good();updateHUD();}catch(e){}
+    refreshWmPanels();
+  }
+  window.wmToggleVillager=name=>{
+    const w=wmEnsure();ensureTeam();w.teamTouched=true;
+    const i=w.team.indexOf(name);
+    if(i>=0)w.team.splice(i,1);
+    else{
+      if(w.team.length>=12){wmFail(L("出征隊最多 12 位村民，留啲人守村做工。","Tim maksimal 12 warga."));return;}
+      const r=residentByName(name);
+      if(!villagerAvailable(r,w.selFrom||"capital")){
+        wmFail(L(name+"而家出唔到征：休息、受傷、出征中或者駐守緊。",""+name+" tidak bisa berangkat sekarang."));return;}
+      w.team.push(name);
+    }
+    try{sfx.pop();}catch(e){}
+    refreshWmPanels();
+  };
+  window.wmAutoTeam=n=>{
+    const w=wmEnsure();w.teamTouched=true;
+    w.team=availableVillagers(w.selFrom||"capital").slice(0,n||6).map(r=>r.name);
+    toast("🚩 "+L("已自動組隊："+w.team.join("、"),"Tim otomatis: "+w.team.join(", ")),4200);
+    refreshWmPanels();
+  };
+  window.wmClearTeam=()=>{
+    const w=wmEnsure();w.team=[];w.teamTouched=true;refreshWmPanels();
+  };
+  window.wmRecall=cityId=>{
+    const names=residents.filter(r=>r.garrisonCity===cityId&&!(r.restLeft>0))
+      .map(r=>r.name);
+    if(!names.length){wmFail(L(cityName(cityId)+"冇可召回村民（休息緊或者冇人駐守）。","Tidak ada warga bisa dipanggil pulang dari "+cityName(cityId)+"."));return;}
+    const res=dispatchArmy("player",cityId,"capital",names.length,"return",
+      {villagers:names});
+    if(!res.ok){wmFail(res.msg);return;}
+    toast("↩️ "+L("召回駐守村民 "+names.join("、")+" 沿村路返本村，約 "+res.days+" 日。",
+      "Memanggil pulang warga "+names.join(", ")+", sekitar "+res.days+" hari."),5600);
+    refreshWmPanels();
+  };
+  function wmDiplomacy(fid,act){
+    const d=ensureR30(),f=d.factions[fid],def=r30FacDef(fid);
+    if(!f||!f.alive){wmFail(L(ownerName(fid)+"已滅亡。",""+ownerName(fid)+" sudah binasa."));return;}
+    if(act==="gift"){
+      const p=perm("gift");if(!p.ok){wmFail("🔒 "+p.msg);return;}
+      if(S.gold<200){wmFail(L("送禮要 200 金，唔夠唔扣。","Hadiah butuh 200 emas."));return;}
+      S.gold-=200;f.gold+=160;f.relPlayer=clamp(f.relPlayer+9,-100,100);
+      wmLog("🎁 "+L("送禮俾"+ownerName(fid)+"，關係升到 "+Math.round(f.relPlayer)+"。","Memberi hadiah ke "+ownerName(fid)+", hubungan jadi "+Math.round(f.relPlayer)+"."),true);
+    }else if(act==="ally"){
+      const p=perm("ally");if(!p.ok){wmFail("🔒 "+p.msg);return;}
+      if(f.allied){wmFail(L("已經同"+ownerName(fid)+"結盟。","Sudah bersekutu dengan "+ownerName(fid)+"."));return;}
+      if(atWar("player",fid)){wmFail(L("交戰中要先停戰，先可以結盟。","Sedang berperang, gencatan dulu baru bersekutu."));return;}
+      if(f.relPlayer<30){wmFail(L("關係要 30 先肯結盟（現 "+Math.round(f.relPlayer)+"），先送禮。","Hubungan harus 30 untuk bersekutu (sekarang "+Math.round(f.relPlayer)+"), beri hadiah dulu."));return;}
+      if(S.gold<400){wmFail(L("結盟盟禮要 400 金。","Hadiah aliansi butuh 400 emas."));return;}
+      S.gold-=400;f.allied=true;f.allianceUntil=r30AbsDay()+27;d.alliances++;
+      f.relPlayer=clamp(f.relPlayer+12,-100,100);
+      wmLog("🤝 "+L("同"+ownerName(fid)+"結盟：互不侵犯，可以派援村隊去佢哋村莊，盟友村民隊唔會打我哋。","Bersekutu dengan "+ownerName(fid)+": tidak saling menyerang, bisa kirim bala bantuan ke desa mereka."),true);
+    }else if(act==="declare"){
+      const p=perm("declare");if(!p.ok){wmFail("🔒 "+p.msg);return;}
+      if(atWar("player",fid)){wmFail(L("已經同"+ownerName(fid)+"交戰中，揀佢嘅村出兵行軍啦。","Sudah berperang dengan "+ownerName(fid)+", pilih desanya dan kirim tim warga mars."));return;}
+      const wasAlly=f.allied;
+      f.allied=false;f.married=false;
+      d.wars[r30RelKey("player",fid)]=absDayW();
+      f.relPlayer=Math.min(clamp(f.relPlayer-45,-100,100),-55);
+      if(wasAlly){
+        try{ensureR28().fame.score=clamp(ensureR28().fame.score-8,0,100);}catch(e){}
+        R30_FACTIONS.forEach(x=>{if(x.id!==fid)d.factions[x.id].relPlayer=clamp(d.factions[x.id].relPlayer-6,-100,100);});
+      }
+      wmLog("⚔️ "+L("向"+ownerName(fid)+"宣戰！"+(wasAlly?"背盟代價：名聲 -8、全勢力關係 -6。":"")+"而家可以揀佢嘅村莊派軍行軍侵略，佢哋亦會行軍反攻。",
+        "Menyatakan perang ke "+ownerName(fid)+"! Sekarang bisa memilih desanya dan mengirim tim warga mars menyerang, mereka juga akan mars menyerang balik."),true);
+      toast("⚔️ "+L("向"+ownerName(fid)+"宣戰", "Menyatakan perang ke "+ownerName(fid)),5200);
+    }else if(act==="peace"){
+      if(!atWar("player",fid)){wmFail(L("同"+ownerName(fid)+"冇交戰。","Tidak berperang dengan "+ownerName(fid)+"."));return;}
+      const cost=350;
+      if(S.gold<cost){wmFail(L("求和使節要 "+cost+" 金。","Utusan damai butuh "+cost+" emas."));return;}
+      if(f.relPlayer<-75&&Math.random()<.5){
+        S.gold-=120;
+        wmLog("🕊️ "+L(ownerName(fid)+"拒絕求和，使節花咗 120 金。打贏一仗或者等佢哋弱啲先再講。",
+          ownerName(fid)+" menolak damai, utusan menghabiskan 120 emas."),true);
+        wmFail(L(ownerName(fid)+"拒絕求和（花 120 金）。",""+ownerName(fid)+" menolak damai (120 emas)."));return;
+      }
+      S.gold-=cost;
+      delete d.wars[r30RelKey("player",fid)];
+      f.relPlayer=clamp(f.relPlayer+28,-100,100);
+      turnBackArmies("player",fid);
+      wmLog("🕊️ "+L("同"+ownerName(fid)+"停戰講和，行軍中嘅出征村民隊撤返村莊。","Gencatan senjata dengan "+ownerName(fid)+", tim warga penyerang yang mars mundur ke desa."),true);
+    }
+    try{sfx.good();updateHUD();}catch(e){}
+    refreshWmPanels();
+  }
+  window.wmDispatchPlayer=wmDispatchPlayer;
+  window.wmIntercept=wmIntercept;
+  window.wmRecruit=wmRecruit;
+  window.wmDiplomacy=wmDiplomacy;
+  window.wmSetPct=p=>{wmEnsure().pct=p;refreshWmPanels();};
+  window.wmSelectCity=id=>{
+    const w=wmEnsure();
+    if(ownerOf(id)==="player"&&(!w.selFrom||ownerOf(w.selFrom)!=="player"||w.selTo===id)){
+      w.selFrom=id;
+    }else if(ownerOf(id)==="player"&&w.selFrom!==id&&!w.selTo){
+      w.selTo=id; /* 援村隊目標 */
+    }else w.selTo=id;
+    refreshWmPanels();
+  };
+  window.wmSwapSel=()=>{
+    const w=wmEnsure();
+    if(w.selTo&&ownerOf(w.selTo)==="player"){
+      const t=w.selFrom;w.selFrom=w.selTo;w.selTo=t;refreshWmPanels();
+    }else wmFail(L("目標唔係我方村，唔可以做行軍起點。","Target bukan desa kita, tidak bisa jadi awal mars."));
+  };
+
+  /* ---------- 主地圖天下：560x320 格超大無縫大地圖 ----------
+     本村留喺西北原位（舊 112x48 範圍），其餘 20 個村莊散佈成張大地圖，
+     每個村莊佔 40x32 格，同玩家村同等比例：真建築（110px 闊，同本村建築
+     一樣大）、圍欄、街道、廣場、農田、真村民（70px 高 Q 版，同本村居民
+     一樣大）喺村入面行走、工作、巡邏。村與村之間隔住荒野、樹林、河流、
+     山脈同格子鋪成嘅泥路，拖動要經過一段野外先到下一村，唔係貼紙。
+     手機效能：只畫入鏡範圍嘅格同村；拉遠睇全圖用預繪總覽圖。 */
+  const VILL_W=40,VILL_H=32;
+  const MAIN_POS={
+    capital:[20.5,13.5],qingxi:[56,108],luoxia:[160,36],yegu:[160,108],
+    duankou:[240,108],shilin:[320,108],yunling:[240,180],heifeng:[400,108],
+    heiya:[480,36],wanbao:[56,180],jinsha:[56,252],sishui:[160,180],
+    honghu:[480,180],haijiao:[480,108],fengbao:[480,252],xueshan:[240,36],
+    binghu:[320,36],xuemen:[400,36],longgong:[400,252],shanhu:[320,252],
+    chaoyin:[400,180]
+  };
+  const mainPos=id=>{const p=MAIN_POS[id]||[20.5,13.5];
+    return{x:p[0]*TILE,y:p[1]*TILE};};
+  const villRect=id=>{
+    if(id==="capital")return{x0:0,y0:0,x1:44,y1:44,cx:20.5,cy:13.5};
+    const p=MAIN_POS[id];
+    return{x0:p[0]-VILL_W/2,y0:p[1]-VILL_H/2,x1:p[0]+VILL_W/2,y1:p[1]+VILL_H/2,
+      cx:p[0],cy:p[1]};
+  };
+  const inVillRect=(x,y,pad)=>{
+    pad=pad||0;
+    for(const c of WM_CITIES){
+      if(c.id==="capital")continue;
+      const r=villRect(c.id);
+      if(x>=r.x0-pad&&x<r.x1+pad&&y>=r.y0-pad&&y<r.y1+pad)return c.id;
+    }
+    return null;
+  };
+  function hashN(n){const x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x);}
+
+  /* ---------- 大地圖地形：河流、湖、海、山脈、樹林、雪原、沙岸 ---------- */
+  const RIVERS=[
+    [[196,-2],[188,42],[198,86],[186,132],[196,178],[184,226],[194,274],[188,322]],
+    [[356,-2],[346,40],[358,84],[348,130],[360,176],[350,224],[362,272],[354,322]],
+    [[-2,292],[70,284],[150,294],[230,286],[310,296],[390,288],[470,296],[562,286]],
+    [[524,40],[512,96],[526,150],[514,206],[528,262],[520,322]]
+  ];
+  const LAKES=[[160,252,26,13],[320,180,24,12],[120,180,17,10],[124,72,15,9],[440,252,20,11]];
+  const MOUNTAINS=[[200,72,22,10],[280,72,24,11],[360,72,22,10],[440,72,22,10],
+    [200,144,22,10],[280,144,24,11],[360,144,22,10],[440,144,20,10],
+    [120,216,20,10],[200,216,22,10],[280,252,26,13],[360,216,22,10],
+    [440,216,20,10],[280,8,26,9],[360,6,26,9],[440,8,24,9],[120,144,18,9]];
+  const riverTiles=new Set();
+  RIVERS.forEach(line=>{
+    for(let i=0;i<line.length-1;i++){
+      const [ax,ay]=line[i],[bx,by]=line[i+1];
+      const steps=Math.ceil(Math.hypot(bx-ax,by-ay)*2);
+      for(let k=0;k<=steps;k++){
+        const x=ax+(bx-ax)*k/steps,y=ay+(by-ay)*k/steps;
+        for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+          if(Math.hypot(dx,dy)>1.25)continue;
+          const tx=Math.round(x)+dx,ty=Math.round(y)+dy;
+          if(tx>=0&&ty>=0&&tx<MW&&ty<MH)riverTiles.add(tx+","+ty);
+        }
+      }
+    }
+  });
+  const inEllipse=(x,y,e)=>{
+    const dx=(x-e[0])/e[2],dy=(y-e[1])/e[3];
+    return dx*dx+dy*dy<1;
+  };
+  const isWaterTile=(x,y)=>{
+    if(riverTiles.has(x+","+y))return true;
+    if(x>=536-Math.sin(y/17)*4)return true; /* 東面大海 */
+    for(const e of LAKES)if(inEllipse(x,y,e))return true;
+    return false;
+  };
+  const isMountainTile=(x,y)=>{
+    for(const e of MOUNTAINS){
+      const dx=(x-e[0])/e[2],dy=(y-e[1])/e[3];
+      const d=dx*dx+dy*dy;
+      if(d<1&&d+hash2(x*3,y*5)*.28<1.05)return true;
+    }
+    return false;
+  };
+  const biomeAt=(x,y)=>{
+    if(y<62&&x>205)return "snow";
+    if(x>=524)return "sand";
+    if(x>340&&y>155)return "dragon";
+    if(x<205&&y>140)return "gold";
+    if(Math.hypot(x-440,y-80)<58)return "dark";
+    return "grass";
+  };
+  const forestAt=(x,y)=>{
+    if(inVillRect(x,y,3))return false;
+    const cell=hash2(Math.floor(x/7),Math.floor(y/7));
+    const belt=(x>112&&x<500&&y>52&&y<238)?.52:.66;
+    return cell>belt&&hash2(x*7+1,y*11+3)>.34;
+  };
+  /* 格種類：water / mountain / forest / snow / sand / dirt / grass */
+  const tileKind=(x,y)=>{
+    if(isWaterTile(x,y))return "water";
+    if(isMountainTile(x,y))return "mountain";
+    const b=biomeAt(x,y);
+    if(b==="snow")return "snow";
+    if(b==="sand")return "sand";
+    if(forestAt(x,y))return "forest";
+    if(b==="dark"&&hash2(x,y)>.45)return "dirt";
+    return "grass";
+  };
+
+  /* ---------- 村路：格子泥路（A* 避開村莊山脈，過河起橋） ---------- */
+  const roadTiles=new Set();
+  const roadPtsCache={};
+  const gateTile=(id,towardId)=>{
+    const r=villRect(id),t=MAIN_POS[towardId]||[r.cx,r.cy];
+    const dx=t[0]-r.cx,dy=t[1]-r.cy;
+    if(Math.abs(dx)>=Math.abs(dy))
+      return{x:dx>=0?r.x1:r.x0-1,y:Math.floor(r.cy),side:dx>=0?"E":"W"};
+    return{x:Math.floor(r.cx),y:dy>=0?r.y1:r.y0-1,side:dy>=0?"S":"N"};
+  };
+  const astarStamp=new Int32Array(MW*MH);
+  const astarG=new Float32Array(MW*MH);
+  const astarCame=new Int32Array(MW*MH);
+  let astarRun=0;
+  function astarRoad(sx,sy,tx,ty){
+    astarRun++;
+    const run=astarRun;
+    const start=sy*MW+sx,target=ty*MW+tx;
+    const heap=[start],heapF=[0];
+    const push=(n,f)=>{
+      heap.push(n);heapF.push(f);
+      let i=heap.length-1;
+      while(i>0){
+        const p=(i-1)>>1;
+        if(heapF[p]<=heapF[i])break;
+        [heap[p],heap[i]]=[heap[i],heap[p]];
+        [heapF[p],heapF[i]]=[heapF[i],heapF[p]];
+        i=p;
+      }
+    };
+    const pop=()=>{
+      const top=heap[0],last=heap.pop(),lastF=heapF.pop();
+      if(heap.length){
+        heap[0]=last;heapF[0]=lastF;
+        let i=0;
+        for(;;){
+          const l=i*2+1,r=l+1;let m=i;
+          if(l<heap.length&&heapF[l]<heapF[m])m=l;
+          if(r<heap.length&&heapF[r]<heapF[m])m=r;
+          if(m===i)break;
+          [heap[m],heap[i]]=[heap[i],heap[m]];
+          [heapF[m],heapF[i]]=[heapF[i],heapF[m]];
+          i=m;
+        }
+      }
+      return top;
+    };
+    const cost=(x,y)=>{
+      if(x===tx&&y===ty)return 1;
+      if(roadTiles.has(x+","+y))return .5; /* 共用已有村路 */
+      if(x<HOME_MW&&y<HOME_MH){
+        if(x<47)return 999; /* 唔穿本村核心 */
+        return 1.1; /* 本村東面荒野小徑 */
+      }
+      if(inVillRect(x,y,1))return 999; /* 唔穿別村 */
+      const k=tileKind(x,y);
+      if(k==="water")return 13; /* 過河起橋，貴但行得 */
+      if(k==="mountain")return 26; /* 山口 */
+      if(k==="forest")return 2.1;
+      if(k==="snow")return 1.35;
+      return 1+hash2(x*13,y*17)*.4; /* 微微彎曲，唔係直尺線 */
+    };
+    astarStamp[start]=run;astarG[start]=0;astarCame[start]=-1;
+    let guard=0;
+    while(heap.length&&guard++<260000){
+      const cur=pop();
+      if(cur===target)break;
+      const cx=cur%MW,cy=(cur/MW)|0;
+      for(let i=0;i<8;i++){
+        const dx=[1,-1,0,0,1,1,-1,-1][i],dy=[0,0,1,-1,1,-1,1,-1][i];
+        const nx=cx+dx,ny=cy+dy;
+        if(nx<1||ny<1||nx>=MW-1||ny>=MH-1)continue;
+        const c=cost(nx,ny);
+        if(c>=999)continue;
+        const nk=ny*MW+nx;
+        const ng=astarG[cur]+c*(dx&&dy?1.414:1);
+        if(astarStamp[nk]===run&&astarG[nk]<=ng)continue;
+        astarStamp[nk]=run;astarG[nk]=ng;astarCame[nk]=cur;
+        push(nk,ng+Math.hypot(tx-nx,ty-ny));
+      }
+    }
+    if(astarStamp[target]!==run)return null;
+    const tiles=[];let cur=target;
+    while(cur!==-1){tiles.unshift([cur%MW,(cur/MW)|0]);cur=astarCame[cur];}
+    return tiles;
+  }
+  function buildRoad(a,b){
+    const key=a+"|"+b;
+    if(roadPtsCache[key])return roadPtsCache[key];
+    if(roadPtsCache[b+"|"+a]){
+      roadPtsCache[key]=roadPtsCache[b+"|"+a].slice().reverse();
+      return roadPtsCache[key];
+    }
+    let tiles;
+    if(a==="capital"||b==="capital"){
+      const other=a==="capital"?b:a;
+      const g=gateTile(other,"capital");
+      tiles=astarRoad(48,13,g.x,g.y)||[[48,13],[g.x,g.y]];
+      if(a!=="capital")tiles=tiles.slice().reverse();
+    }else{
+      const ga=gateTile(a,b),gb=gateTile(b,a);
+      tiles=astarRoad(ga.x,ga.y,gb.x,gb.y)||[[ga.x,ga.y],[gb.x,gb.y]];
+    }
+    tiles.forEach(([x,y])=>roadTiles.add(x+","+y));
+    /* 行軍路徑點：村中心廣場 -> 村口 -> 泥路格 -> 對方村口 -> 廣場 */
+    const center=id=>id==="capital"?{x:20.5*TILE,y:13.5*TILE}:mainPos(id);
+    let pts;
+    if(a==="capital"||b==="capital"){
+      const road=tiles.map(([x,y])=>({x:(x+.5)*TILE,y:(y+.5)*TILE}));
+      const capSide=[center("capital"),{x:32*TILE,y:13.5*TILE},
+        {x:43.5*TILE,y:13.5*TILE},{x:47.5*TILE,y:13.5*TILE}];
+      pts=a==="capital"?capSide.concat(road,[center(b)])
+        :[center(a)].concat(road.slice().reverse(),capSide.slice().reverse());
+    }else{
+      pts=[center(a)].concat(
+        tiles.map(([x,y])=>({x:(x+.5)*TILE,y:(y+.5)*TILE})),[center(b)]);
+    }
+    /* 合併共線點，行軍轉向順啲 */
+    const simp=[pts[0]];
+    for(let i=1;i<pts.length-1;i++){
+      const p0=simp[simp.length-1],p1=pts[i],p2=pts[i+1];
+      const cross=(p1.x-p0.x)*(p2.y-p1.y)-(p1.y-p0.y)*(p2.x-p1.x);
+      if(Math.abs(cross)>1)simp.push(p1);
+    }
+    simp.push(pts[pts.length-1]);
+    roadPtsCache[key]=simp;
+    return simp;
+  }
+  WM_ROADS.forEach(([a,b])=>buildRoad(a,b));
+  const roadPts=(a,b)=>buildRoad(a,b);
+  function ptsPoint(pts,t){
+    let total=0;const segs=[];
+    for(let i=0;i<pts.length-1;i++){
+      const l=Math.hypot(pts[i+1].x-pts[i].x,pts[i+1].y-pts[i].y);
+      segs.push(l);total+=l;
+    }
+    let d=clamp(t,0,1)*total;
+    for(let i=0;i<segs.length;i++){
+      if(d<=segs[i]||i===segs.length-1){
+        const k=segs[i]?clamp(d/segs[i],0,1):0;
+        return{x:pts[i].x+(pts[i+1].x-pts[i].x)*k,
+               y:pts[i].y+(pts[i+1].y-pts[i].y)*k,
+               ang:Math.atan2(pts[i+1].y-pts[i].y,pts[i+1].x-pts[i].x)};
+      }
+      d-=segs[i];
+    }
+    const last=pts[pts.length-1];return{x:last.x,y:last.y,ang:0};
+  }
+  function armyMainPos(a){
+    if(a.state==="wait"){const p=mainPos(a.path[a.seg]);p.ang=0;return p;}
+    const pts=roadPts(a.path[a.seg],a.path[a.seg+1]||a.path[a.seg]);
+    return ptsPoint(pts,clamp(a.prog/Math.max(.01,a.segDays),0,1));
+  }
+
+  /* ---------- 村莊佈局：40x32 格真村莊，同本村同比例 ---------- */
+  const VILL_BUILDINGS={
+    neutral:["inn","bakery","food","house","clinic","flower","dojo","house","weapon","house","talisman","house"],
+    heifeng:["dojo","weapon","house","dojo","smith","house","food","house","armor","house","talisman","house"],
+    wanbao:["inn","food","bakery","house","flower","house","weapon","clinic","house","talisman","house","dojo"],
+    pirates:["inn","food","weapon","house","dojo","house","armor","house","clinic","house","talisman","house"],
+    snowtribe:["inn","clinic","house","food","dojo","house","weapon","house","flower","house","talisman","house"],
+    dragon:["inn","talisman","clinic","house","food","flower","house","weapon","dojo","house","armor","house"],
+    player:["inn","food","bakery","house","clinic","flower","weapon","house","smith","house","talisman","dojo"]
+  };
+  const HOUSE_SPRITES=["house_small_red","house_small_blue","house_small_green",
+    "house_large_blue","house_large_red"];
+  const layoutCache={};
+  function villageLayout(c,s){
+    const sig=[s.owner,s.lvl,s.market,s.barracks,s.wall,s.dev.kind].join("|");
+    const hit=layoutCache[c.id];
+    if(hit&&hit.sig===sig)return hit;
+    const r=villRect(c.id);
+    const seed=c.x*31+c.y*17;
+    const cols=[-18,-12.5,-7,2,7.5,12],rows=[-14,-9,-4,3,7.5];
+    const plots=[];
+    rows.forEach((dy,ri)=>cols.forEach((dx,ci)=>{
+      plots.push({x:r.cx+dx,y:r.cy+dy,dx:dx,dy:dy,
+        pri:Math.hypot(dx+1.5,dy+1)+hashN(seed+ri*13+ci*7)*3.2});
+    }));
+    plots.sort((a,b)=>a.pri-b.pri);
+    const types=VILL_BUILDINGS[s.owner]||VILL_BUILDINGS.neutral;
+    const nB=clamp(10+s.lvl*2+s.market+s.barracks,11,24);
+    const buildings=[],empty=[];
+    plots.forEach((p,i)=>{
+      if(i===0)buildings.push({x:p.x,y:p.y,type:"inn",hall:true});
+      else if(i<nB){
+        let t=types[(i-1)%types.length];
+        if(t==="house")t=null;
+        buildings.push({x:p.x,y:p.y,type:t,
+          house:HOUSE_SPRITES[Math.floor(hashN(seed+i*19)*HOUSE_SPRITES.length)]});
+      }else if(i===nB&&s.dev.progress<0.98){
+        buildings.push({x:p.x,y:p.y,type:"__build",dev:s.dev.kind});
+      }else empty.push(p);
+    });
+    /* 村口：每條村路入村嗰邊開閘 */
+    const gates={};
+    WM_ROADS.forEach(([a,b])=>{
+      const other=a===c.id?b:b===c.id?a:null;
+      if(!other)return;
+      const g=gateTile(c.id,other==="capital"?"capital":other);
+      gates[g.side]=g;
+    });
+    const layout={sig:sig,rect:r,buildings:buildings,empty:empty,gates:gates,
+      seed:seed};
+    layoutCache[c.id]=layout;
+    return layout;
+  }
+  /* 村民設計：跟勢力同崗位，Q 版大頭圓身，同本村居民同一套畫法 */
+  const OWNER_OUTFITS={
+    player:["#ff6b9d","#3a6fd8","#2e9e8f","#f08a3c"],
+    heifeng:["#3a3a44","#5a3a3a","#2c2c44","#6b4a2a"],
+    wanbao:["#d9a400","#e08a3c","#2e9e8f","#c9552e"],
+    pirates:["#2470c9","#e0483e","#2b4a7a","#3cb8c9"],
+    snowtribe:["#5fb6d9","#e8f4ff","#ff8fb3","#4a6b8a"],
+    dragon:["#2ea88a","#14607e","#7ee8fa","#2e7d6b"],
+    neutral:["#57a84b","#f08a3c","#8a5fd0","#3a9ed8","#ff8fb3"]
+  };
+  const HAIR_STYLES=["spiky","bob","bun","ponytail","flat","round","twin","long","messy","swept"];
+  const HAIR_COLS=["#3a2a3a","#6e451f","#2b2b2b","#8a4a2b","#c97b3d","#e64533","#4a3566","#d8d8d8"];
+  const SKIN_COLS=["#ffd9b3","#ffe3c9","#e8b98a","#d99e6b"];
+  function villagerDesign(owner,role,i,seed){
+    const h1=hashN(seed+i*23),h2=hashN(seed+i*37+5),h3=hashN(seed+i*51+9);
+    const outfits=OWNER_OUTFITS[owner]||OWNER_OUTFITS.neutral;
+    const acc=role==="guard"?"shield":role==="farmer"?"none":
+      role==="merchant"?"pouch":role==="builder"?"hammer":
+      role==="child"?"flower":role==="elder"?"beads":
+      role==="fisher"?"sack":(h3>.6?"sack":"none");
+    return{
+      hair:role==="elder"?"#e8e8e8":HAIR_COLS[Math.floor(h1*HAIR_COLS.length)],
+      hairStyle:role==="farmer"?"straw":role==="guard"?"helmet":
+        role==="elder"?"bald":HAIR_STYLES[Math.floor(h2*HAIR_STYLES.length)],
+      outfit:role==="guard"?(WM_OWNERS[owner]?WM_OWNERS[owner].dark:"#5a7a9e")
+        :outfits[Math.floor(h3*outfits.length)],
+      accent:"#fff3d6",skin:SKIN_COLS[Math.floor(h2*SKIN_COLS.length)],
+      acc:acc,beard:role==="elder"?"#f2f2f2":undefined,
+      key:owner+"|"+role+"|"+i+"|"+seed
+    };
+  }
+  function drawVillager(x,y,design,H,facing,moving,phase,now){
+    const bucket=moving?Math.floor(((phase%(Math.PI*2))+Math.PI*2)%(Math.PI*2)/(Math.PI/2))%4:0;
+    const spr=cachedSprite("wv|"+design.key+"|"+facing+"|"+bucket+"|"+(moving?1:0),
+      SPR_W,SPR_H,c=>{
+        c.translate(SPR_OX,SPR_OY);
+        drawChibi(c,design,BAKE_H,{facing:facing,
+          phase:bucket*Math.PI/2+Math.PI/4,moving:moving,expr:"normal",
+          blinkSeed:design.key.length,time:bucket*420+300,still:true});
+      });
+    const sc=H/BAKE_H;
+    const bounce=moving?-Math.abs(Math.sin(phase))*H*.055:
+      Math.sin(now/620+design.key.length)*H*.012;
+    ctx.fillStyle="rgba(60,35,10,.28)";
+    ctx.beginPath();ctx.ellipse(x,y+3,H*.30,H*.075,0,0,7);ctx.fill();
+    ctx.drawImage(spr,x-SPR_OX*sc,y+bounce-SPR_OY*sc,SPR_W*sc,SPR_H*sc);
+  }
+  /* 路徑跟隨：村民沿街道／田壟／圍欄真行走，唔係原地飄移 */
+  function routePoint(pts,d,loop){
+    let total=0;const segs=[];
+    const n=loop?pts.length:pts.length-1;
+    for(let i=0;i<n;i++){
+      const a=pts[i],b=pts[(i+1)%pts.length];
+      const l=Math.hypot(b.x-a.x,b.y-a.y);segs.push(l);total+=l;
+    }
+    if(loop)d=((d%total)+total)%total;
+    else d=clamp(d,0,total);
+    for(let i=0;i<n;i++){
+      if(d<=segs[i]||i===n-1){
+        const a=pts[i],b=pts[(i+1)%pts.length];
+        const k=segs[i]?clamp(d/segs[i],0,1):0;
+        const dx=b.x-a.x,dy=b.y-a.y;
+        return{x:a.x+dx*k,y:a.y+dy*k,
+          facing:Math.abs(dx)>=Math.abs(dy)?(dx>=0?"right":"left"):(dy>=0?"down":"up"),
+          total:total};
+      }
+      d-=segs[i];
+    }
+    const last=pts[pts.length-1];
+    return{x:last.x,y:last.y,facing:"down",total:total};
+  }
+  function agentState(route,speed,now,offset,pause,loop){
+    const probe=routePoint(route,0,loop);
+    const total=probe.total,travel=total/Math.max(1,speed);
+    const t=now/1000+offset;
+    if(loop){
+      const p=routePoint(route,t*speed,true);
+      return{x:p.x,y:p.y,facing:p.facing,moving:true};
+    }
+    const period=travel*2+pause*2;
+    const tt=((t%period)+period)%period;
+    if(tt<travel){
+      const p=routePoint(route,tt*speed,false);
+      return{x:p.x,y:p.y,facing:p.facing,moving:true};
+    }
+    if(tt<travel+pause){
+      const p=routePoint(route,total,false);
+      return{x:p.x,y:p.y,facing:"down",moving:false};
+    }
+    if(tt<travel*2+pause){
+      const p=routePoint(route,total-(tt-travel-pause)*speed,false);
+      return{x:p.x,y:p.y,facing:p.facing,moving:true};
+    }
+    const p=routePoint(route,0,false);
+    return{x:p.x,y:p.y,facing:"down",moving:false};
+  }
+  const tilePt=(x,y)=>({x:x*TILE,y:y*TILE});
+  function villageAgents(c,s,layout){
+    const r=layout.rect,seed=layout.seed;
+    const agents=[];
+    const nGuard=clamp(Math.round(s.garrison/10),2,5);
+    for(let i=0;i<nGuard;i++){
+      agents.push({role:"guard",H:74,speed:52,offset:i*7.3,pause:0,loop:true,
+        route:[tilePt(r.x0+2.5,r.y0+2.5),tilePt(r.x1-2.5,r.y0+2.5),
+               tilePt(r.x1-2.5,r.y1-2.5),tilePt(r.x0+2.5,r.y1-2.5)]});
+    }
+    for(let i=0;i<3;i++){ /* 農家喺農田行壟做嘢 */
+      const fy=r.y1-3.4+i*1.05;
+      agents.push({role:"farmer",H:70,speed:17,offset:i*11,pause:5,loop:false,
+        route:[tilePt(r.x0+3+i*7,fy),tilePt(r.x0+11+i*7,fy)]});
+    }
+    for(let i=0;i<2;i++){ /* 商販喺廣場市集 */
+      agents.push({role:"merchant",H:70,speed:26,offset:i*9,pause:7,loop:false,
+        route:[tilePt(r.cx-3+i*5,r.cy+2.6),tilePt(r.cx+1+i*5,r.cy+2.6)]});
+    }
+    const streetRoutes=[
+      [tilePt(r.x0+3,r.cy+.5),tilePt(r.cx-.5,r.cy+.5),tilePt(r.cx-.5,r.y0+4)],
+      [tilePt(r.x1-3,r.cy-.5),tilePt(r.cx+.5,r.cy-.5),tilePt(r.cx+.5,r.y1-5)],
+      [tilePt(r.cx-8,r.cy+5.5),tilePt(r.cx+8,r.cy+5.5)],
+      [tilePt(r.cx+7,r.cy-5.5),tilePt(r.cx-7,r.cy-5.5)]
+    ];
+    streetRoutes.forEach((route,i)=>{
+      agents.push({role:"villager",H:70,speed:46+i*5,offset:i*13.7,pause:3.5,
+        loop:false,route:route});
+    });
+    agents.push({role:"child",H:54,speed:72,offset:3,pause:1.2,loop:true,
+      route:[tilePt(r.cx-3,r.cy+1.8),tilePt(r.cx+3,r.cy+1.8),
+             tilePt(r.cx+3,r.cy-2.2),tilePt(r.cx-3,r.cy-2.2)]});
+    agents.push({role:"elder",H:66,speed:24,offset:6,pause:8,loop:false,
+      route:[tilePt(r.cx-2,r.cy-3.4),tilePt(r.cx+2.5,r.cy-3.4)]});
+    if(["jinsha","honghu","longgong","chaoyin","fengbao","haijiao"].includes(c.id)){
+      agents.push({role:"fisher",H:70,speed:30,offset:4,pause:9,loop:false,
+        route:[tilePt(r.x1-4,r.cy+6),tilePt(r.x1-1.6,r.cy+6)]});
+    }
+    const build=layout.buildings.find(b=>b.type==="__build");
+    if(build){
+      for(let i=0;i<2;i++){
+        agents.push({role:"builder",H:70,speed:20,offset:i*5,pause:4,loop:false,
+          route:[tilePt(build.x+.6+i*1.8,build.y+2.7),
+                 tilePt(build.x+1.4+i*1.8,build.y+2.7)]});
+      }
+    }
+    agents.forEach((a,i)=>{
+      a.design=villagerDesign(s.owner,a.role,i,seed);
+      a.phaseOff=i*1.73;
+    });
+    return agents;
+  }
+
+  /* ---------- 繪製：只畫入鏡範圍 ---------- */
+  const GROUND_SX={grass:0,grass2:64,dirt:128,dirt2:192,stone:256,sand:320,bridge:384};
+  const FLAT_COL={grass:"#69a843",forest:"#5d9c42",dirt:"#a9743f",sand:"#e8d9a0",
+    snow:"#eef6fc",mountain:"#8a7a68",water:"#3d7dc4",road:"#c9a86a",stone:"#9aa0a8"};
+  function drawGroundTile(x,y,kind,detail){
+    const px=x*TILE,py=y*TILE;
+    const h=hash2(x,y);
+    if(kind==="water"){
+      if(detail){
+        const img=IMG["water"+(Math.floor(performance.now()/420)%4)];
+        if(img&&img.complete&&img.naturalWidth){
+          ctx.drawImage(img,0,0,32,32,px,py,TILE,TILE);return;
+        }
+      }
+      ctx.fillStyle=h>.5?"#3d7dc4":"#3574b8";ctx.fillRect(px,py,TILE,TILE);
+      if(h>.82){ctx.fillStyle="rgba(255,255,255,.5)";
+        ctx.beginPath();ctx.ellipse(px+14+h*20,py+16+h*18,7,2,0,0,7);ctx.fill();}
+      return;
+    }
+    let sx=GROUND_SX.grass;
+    if(kind==="forest")sx=h>.5?GROUND_SX.grass:GROUND_SX.grass2;
+    else if(kind==="dirt"||kind==="mountain")sx=h>.5?GROUND_SX.dirt:GROUND_SX.dirt2;
+    else if(kind==="sand")sx=GROUND_SX.sand;
+    else if(h>.78)sx=GROUND_SX.grass2;
+    const G=IMG.ground;
+    if(detail&&G.complete&&G.naturalWidth)
+      ctx.drawImage(G,sx,0,34,34,px,py,TILE,TILE);
+    else{
+      ctx.fillStyle=FLAT_COL[kind]||FLAT_COL.grass;
+      ctx.fillRect(px,py,TILE,TILE);
+    }
+    if(kind==="snow"){
+      ctx.fillStyle="rgba(238,248,255,.88)";ctx.fillRect(px,py,TILE,TILE);
+      if(h>.8){ctx.fillStyle="rgba(255,255,255,.95)";
+        ctx.beginPath();ctx.arc(px+12+h*26,py+14+h*22,2.4,0,7);ctx.fill();}
+    }
+    const b=biomeAt(x,y);
+    if(b==="dragon"&&kind==="grass"){
+      ctx.fillStyle="rgba(46,201,184,.16)";ctx.fillRect(px,py,TILE,TILE);
+    }else if(b==="gold"&&kind==="grass"){
+      ctx.fillStyle="rgba(232,210,122,.20)";ctx.fillRect(px,py,TILE,TILE);
+    }else if(b==="dark"&&kind==="grass"){
+      ctx.fillStyle="rgba(60,55,70,.18)";ctx.fillRect(px,py,TILE,TILE);
+    }
+  }
+  function drawRoadTile(x,y,detail){
+    const px=x*TILE,py=y*TILE;
+    if(isWaterTile(x,y)){ /* 橋：木板橋面＋欄杆 */
+      drawGroundTile(x,y,"water",detail);
+      ctx.fillStyle="#a9743f";ctx.fillRect(px,py+7,TILE,TILE-14);
+      ctx.strokeStyle="rgba(90,55,20,.75)";ctx.lineWidth=2;
+      for(let i=1;i<4;i++){ctx.beginPath();
+        ctx.moveTo(px+i*13,py+7);ctx.lineTo(px+i*13,py+TILE-7);ctx.stroke();}
+      ctx.fillStyle="#6e451f";
+      ctx.fillRect(px,py+3,TILE,5);ctx.fillRect(px,py+TILE-8,TILE,5);
+      return;
+    }
+    const G=IMG.ground;
+    if(detail&&G.complete&&G.naturalWidth)
+      ctx.drawImage(G,GROUND_SX.dirt,0,34,34,px,py,TILE,TILE);
+    else{ctx.fillStyle=FLAT_COL.road;ctx.fillRect(px,py,TILE,TILE);}
+    ctx.fillStyle="rgba(196,152,96,.55)";ctx.fillRect(px,py,TILE,TILE);
+    if(isMountainTile(x,y)){ /* 山口泥路：兩邊岩石，睇得出係繞山入山口 */
+      ctx.fillStyle="#8a7a68";
+      ctx.beginPath();ctx.moveTo(px,py+TILE);ctx.lineTo(px+13,py+16);
+      ctx.lineTo(px+22,py+TILE);ctx.closePath();ctx.fill();
+      ctx.beginPath();ctx.moveTo(px+TILE,py+TILE);ctx.lineTo(px+TILE-13,py+16);
+      ctx.lineTo(px+TILE-22,py+TILE);ctx.closePath();ctx.fill();
+      ctx.fillStyle="rgba(255,255,255,.8)";
+      ctx.beginPath();ctx.moveTo(px+9,py+25);ctx.lineTo(px+13,py+16);
+      ctx.lineTo(px+17,py+25);ctx.closePath();ctx.fill();
+      ctx.beginPath();ctx.moveTo(px+TILE-17,py+25);
+      ctx.lineTo(px+TILE-13,py+16);ctx.lineTo(px+TILE-9,py+25);
+      ctx.closePath();ctx.fill();
+    }
+    const h=hash2(x*3,y*7);
+    ctx.fillStyle="rgba(140,105,60,.5)";
+    ctx.beginPath();ctx.arc(px+10+h*28,py+12+h*24,2.6,0,7);ctx.fill();
+    ctx.beginPath();ctx.arc(px+34-h*18,py+36-h*14,2.2,0,7);ctx.fill();
+    if(!roadTiles.has(x+","+(y-1))){
+      ctx.fillStyle="rgba(120,90,50,.35)";ctx.fillRect(px,py,TILE,4);}
+    if(!roadTiles.has(x+","+(y+1))){
+      ctx.fillStyle="rgba(120,90,50,.35)";ctx.fillRect(px,py+TILE-4,TILE,4);}
+  }
+  function drawTreeAt(x,y,kind,detail){
+    const cx=(x+.5)*TILE,by=(y+1)*TILE;
+    const h=hash2(x*5,y*9);
+    const sc=.85+h*.45;
+    const b=biomeAt(x,y);
+    const names=b==="snow"?["tree_pine","tree_pine","tree_oak"]:
+      b==="dark"?["tree_pine","tree_round_autumn","tree_oak"]:
+      ["tree_oak","tree_pine","tree_round_blossom","tree_apple","tree_round_autumn"];
+    const im=IMG["n_"+names[Math.floor(h*997)%names.length]];
+    ctx.fillStyle="rgba(40,60,30,.22)";
+    ctx.beginPath();ctx.ellipse(cx,by-2,20*sc,6*sc,0,0,7);ctx.fill();
+    if(im&&im.complete&&im.naturalWidth)
+      drawSpriteFit(im,cx,by,66*sc,96*sc);
+    else{
+      ctx.fillStyle="#6e451f";ctx.fillRect(cx-4,by-34,8,34);
+      ctx.fillStyle=b==="snow"?"#dceef8":"#3e8e4f";
+      ctx.beginPath();ctx.arc(cx,by-52,26*sc,0,7);ctx.fill();
+    }
+    if(b==="snow"){
+      ctx.fillStyle="rgba(255,255,255,.85)";
+      ctx.beginPath();ctx.ellipse(cx,by-78*sc,16*sc,6*sc,0,0,7);ctx.fill();
+    }
+  }
+  function drawMountainAt(x,y){
+    const cx=(x+.5)*TILE,by=(y+1)*TILE;
+    const h=hash2(x*11,y*13);
+    const w=64+h*26,ht=74+h*44;
+    ctx.fillStyle="rgba(50,40,30,.25)";
+    ctx.beginPath();ctx.ellipse(cx,by-2,w*.55,8,0,0,7);ctx.fill();
+    ctx.fillStyle="#8a7a68";
+    ctx.beginPath();
+    ctx.moveTo(cx-w/2,by);ctx.lineTo(cx,by-ht);ctx.lineTo(cx+w/2,by);
+    ctx.closePath();ctx.fill();
+    ctx.fillStyle="#6e5f4f";
+    ctx.beginPath();
+    ctx.moveTo(cx,by-ht);ctx.lineTo(cx+w/2,by);ctx.lineTo(cx+w*.12,by);
+    ctx.closePath();ctx.fill();
+    ctx.strokeStyle="rgba(70,55,40,.6)";ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(cx-w/2,by);ctx.lineTo(cx,by-ht);
+    ctx.lineTo(cx+w/2,by);ctx.stroke();
+    const snowCap=biomeAt(x,y)==="snow"||ht>96;
+    if(snowCap){
+      ctx.fillStyle="#ffffff";
+      ctx.beginPath();
+      ctx.moveTo(cx-w*.17,by-ht*.72);ctx.lineTo(cx,by-ht);
+      ctx.lineTo(cx+w*.17,by-ht*.72);
+      ctx.quadraticCurveTo(cx,by-ht*.6,cx-w*.17,by-ht*.72);
+      ctx.closePath();ctx.fill();
+    }
+  }
+  function drawVillageGround(c,s,layout,detail){
+    const r=layout.rect,col=WM_OWNERS[s.owner];
+    /* 村莊地面：夯土地基＋勢力色邊，攻陷即換色 */
+    ctx.fillStyle=s.owner==="snowtribe"?"rgba(240,248,255,.85)":
+      "rgba(246,232,190,.38)";
+    ctx.fillRect(r.x0*TILE,r.y0*TILE,VILL_W*TILE,VILL_H*TILE);
+    ctx.strokeStyle=col.color;ctx.lineWidth=5;
+    ctx.setLineDash([22,14]);ctx.lineDashOffset=-performance.now()/90;
+    ctx.strokeRect(r.x0*TILE+3,r.y0*TILE+3,VILL_W*TILE-6,VILL_H*TILE-6);
+    ctx.setLineDash([]);
+    /* 石板主街（十字）＋廣場，同本村街道一樣闊 */
+    const G=IMG.ground;
+    const stone=(x,y)=>{
+      if(detail&&G.complete&&G.naturalWidth)
+        ctx.drawImage(G,GROUND_SX.stone,0,34,34,x*TILE,y*TILE,TILE,TILE);
+      else{ctx.fillStyle=FLAT_COL.stone;ctx.fillRect(x*TILE,y*TILE,TILE,TILE);}
+    };
+    for(let x=r.x0+1;x<r.x1-1;x++){stone(x,Math.floor(r.cy)-1);stone(x,Math.floor(r.cy));}
+    for(let y=r.y0+1;y<r.y1-1;y++){stone(Math.floor(r.cx)-1,y);stone(Math.floor(r.cx),y);}
+    for(let y=Math.floor(r.cy)-2;y<=Math.floor(r.cy)+1;y++)
+      for(let x=Math.floor(r.cx)-4;x<=Math.floor(r.cx)+3;x++)stone(x,y);
+    /* 農田：南面三幅田，土壤田壟＋作物，同本村農田一樣大 */
+    const farmY=r.y1-4;
+    for(let f=0;f<3;f++){
+      const fx=(r.x0+2+f*11)*TILE,fy=farmY*TILE,fw=10*TILE,fh=3*TILE;
+      ctx.fillStyle="#6e4a26";ctx.fillRect(fx,fy,fw,fh);
+      ctx.fillStyle="#7d5730";
+      for(let i=0;i<6;i++)ctx.fillRect(fx+4,fy+8+i*23,fw-8,7);
+      if(detail){
+        const crops=["wheat_stage3","pumpkin_stage3","corn_stage3",
+          "sunflower_stage3","tomato_stage3","carrot_stage3"];
+        for(let i=0;i<13;i++){
+          const img=IMG["p_"+crops[(i+f)%crops.length]];
+          if(img&&img.complete&&img.naturalWidth)
+            ctx.drawImage(img,fx+8+i*37,fy+18+(i%2)*52,32,44);
+        }
+        const sc=IMG.p_scarecrow;
+        if(sc&&sc.complete&&sc.naturalWidth)
+          ctx.drawImage(sc,fx+fw/2-15,fy+34,30,44);
+      }else{
+        ctx.fillStyle="rgba(150,210,90,.75)";
+        for(let i=0;i<10;i++)ctx.fillRect(fx+14+i*48,fy+34,22,44);
+      }
+    }
+    /* 東面果園 */
+    if(detail){
+      for(let i=0;i<5;i++){
+        const tx=r.x1-3.2,ty=r.y0+3+i*5.4;
+        drawTreeAt(Math.floor(tx),Math.floor(ty),"forest",detail);
+      }
+    }
+  }
+  function drawVillageBuilding(c,s,b,now,detail){
+    const col=WM_OWNERS[s.owner];
+    const cx=(b.x+1.5)*TILE,baseY=(b.y+2)*TILE+6;
+    ctx.fillStyle="rgba(0,0,0,.20)";
+    ctx.beginPath();ctx.ellipse(cx,baseY-2,52,11,0,0,7);ctx.fill();
+    if(b.type==="__build"){ /* 建設中：棚架＋半成品屋＋進度 */
+      ctx.strokeStyle="#a8763e";ctx.lineWidth=5;
+      ctx.strokeRect(cx-66,baseY-104,132,104);
+      ctx.beginPath();
+      ctx.moveTo(cx-66,baseY-104);ctx.lineTo(cx+66,baseY);
+      ctx.moveTo(cx+66,baseY-104);ctx.lineTo(cx-66,baseY);ctx.stroke();
+      ctx.fillStyle="rgba(255,243,214,.9)";
+      ctx.fillRect(cx-44,baseY-58,88,58);
+      ctx.fillStyle="#c98a4a";
+      ctx.beginPath();ctx.moveTo(cx-54,baseY-54);ctx.lineTo(cx,baseY-96);
+      ctx.lineTo(cx+54,baseY-54);ctx.closePath();ctx.fill();
+      const swing=Math.sin(now/900+c.x)*12;
+      ctx.strokeStyle="#8a5a2e";ctx.lineWidth=4.4;
+      ctx.beginPath();ctx.moveTo(cx+52,baseY);ctx.lineTo(cx+52,baseY-138);
+      ctx.lineTo(cx+104,baseY-138);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(cx+92,baseY-138);
+      ctx.lineTo(cx+92+swing,baseY-96);ctx.stroke();
+      ctx.fillStyle="#c98a4a";ctx.fillRect(cx+80+swing,baseY-96,24,18);
+      const dev=DEV_KINDS.find(k=>k.id===s.dev.kind);
+      ctx.fillStyle="rgba(255,255,255,.94)";ctx.fillRect(cx-52,baseY+10,104,13);
+      ctx.fillStyle="#57c84b";
+      ctx.fillRect(cx-52,baseY+10,104*s.dev.progress,13);
+      ctx.strokeStyle="rgba(90,60,30,.7)";ctx.lineWidth=1.6;
+      ctx.strokeRect(cx-52,baseY+10,104,13);
+      if(detail&&dev){
+        ctx.font="900 15px 'jf open 粉圓','PingFang TC',sans-serif";
+        ctx.textAlign="center";ctx.textBaseline="middle";
+        ctx.fillStyle="#4a3520";
+        ctx.fillText(dev.icon+" "+L(dev.zh,dev.idn)+" "+
+          Math.round(s.dev.progress*100)+"%",cx,baseY+36);
+      }
+      return;
+    }
+    const def=b.type?BUILDINGS[b.type]:null;
+    let imgName=def?def.img:b.house;
+    if(b.type==="inn"&&isNight())imgName="inn_night";
+    const img=IMG["b_"+imgName];
+    const w=b.hall?122:(b.type==="clinic"?100:110); /* 同本村建築一樣大 */
+    if(img&&img.complete&&img.naturalWidth)drawSpriteFit(img,cx,baseY,w,132);
+    else{
+      const roofCols={player:"#e85d8a",heifeng:"#3a3a44",wanbao:"#d9a400",
+        pirates:"#2470c9",snowtribe:"#dceef8",dragon:"#2ea88a",neutral:"#b08a5a"};
+      ctx.fillStyle="#fff3d6";roundRect(cx-46,baseY-72,92,72,6);ctx.fill();
+      ctx.strokeStyle="rgba(122,74,33,.8)";ctx.lineWidth=2.4;ctx.stroke();
+      ctx.fillStyle=roofCols[s.owner]||"#b3546e";
+      ctx.beginPath();ctx.moveTo(cx-56,baseY-68);ctx.lineTo(cx,baseY-112);
+      ctx.lineTo(cx+56,baseY-68);ctx.closePath();ctx.fill();
+      ctx.strokeStyle="rgba(90,50,20,.75)";ctx.stroke();
+      ctx.fillStyle="#8a5a2e";roundRect(cx-11,baseY-40,22,40,4);ctx.fill();
+      ctx.fillStyle="#bfe8ff";
+      roundRect(cx-38,baseY-58,20,20,3);ctx.fill();
+      roundRect(cx+18,baseY-58,20,20,3);ctx.fill();
+    }
+    if(s.owner==="snowtribe"){
+      ctx.fillStyle="rgba(255,255,255,.92)";
+      ctx.beginPath();ctx.ellipse(cx-18,baseY-92,24,7,-.18,0,7);ctx.fill();
+      ctx.beginPath();ctx.ellipse(cx+20,baseY-90,20,6,.16,0,7);ctx.fill();
+    }
+    if(b.hall){ /* 議事屋旗幟：勢力色，攻陷即換旗 */
+      ctx.strokeStyle=col.dark;ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(cx,baseY-118);ctx.lineTo(cx,baseY-172);ctx.stroke();
+      const wave=Math.sin(now/280+c.x)*4;
+      ctx.fillStyle=col.color;
+      ctx.beginPath();ctx.moveTo(cx,baseY-172);
+      ctx.lineTo(cx+46,baseY-160+wave);ctx.lineTo(cx,baseY-146);
+      ctx.closePath();ctx.fill();
+      ctx.strokeStyle="#ffffff";ctx.lineWidth=2.2;ctx.stroke();
+      /* 炊煙 */
+      for(let i=0;i<3;i++){
+        const t=((now/1500)+i/3+c.x*.01)%1;
+        ctx.fillStyle="rgba(255,255,255,"+(.45*(1-t))+")";
+        ctx.beginPath();ctx.arc(cx-34+t*34,baseY-116-t*54,7+t*14,0,7);ctx.fill();
+      }
+    }
+    if(detail&&(b.type||b.hall)){
+      const label=b.hall?L("議事屋","Balai Desa"):bName(b.type);
+      ctx.font="900 14.5px 'jf open 粉圓','PingFang TC',sans-serif";
+      const tw=ctx.measureText(label).width+16;
+      ctx.fillStyle="rgba(255,255,255,.94)";
+      ctx.beginPath();
+      if(ctx.roundRect)ctx.roundRect(cx-tw/2,baseY+5,tw,21,10);
+      else ctx.rect(cx-tw/2,baseY+5,tw,21);
+      ctx.fill();
+      ctx.strokeStyle=col.color;ctx.lineWidth=2;ctx.stroke();
+      ctx.fillStyle="#4a3520";ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.fillText(label,cx,baseY+16);
+    }
+  }
+  function drawVillageFence(c,s,layout,detail){
+    const r=layout.rect,col=WM_OWNERS[s.owner];
+    const gateAt=(x,y)=>{
+      for(const side in layout.gates){
+        const g=layout.gates[side];
+        if(side==="E"&&x===r.x1-1&&Math.abs(y-r.cy)<=1)return true;
+        if(side==="W"&&x===r.x0&&Math.abs(y-r.cy)<=1)return true;
+        if(side==="S"&&y===r.y1-1&&Math.abs(x-r.cx)<=1)return true;
+        if(side==="N"&&y===r.y0&&Math.abs(x-r.cx)<=1)return true;
+      }
+      return false;
+    };
+    const seg=(x,y)=>{
+      if(gateAt(x,y))return;
+      const px=x*TILE,py=y*TILE;
+      if(s.wall>=2){ /* 石基木柵 */
+        ctx.fillStyle="#9aa0a8";ctx.fillRect(px,py+TILE-16,TILE,16);
+        ctx.fillStyle="#7a7f88";ctx.fillRect(px,py+TILE-16,TILE,4);
+      }
+      if(s.wall>=1||hash2(x,y)>.35){
+        const fe=IMG.p_fence_h;
+        if(detail&&fe&&fe.complete&&fe.naturalWidth)
+          ctx.drawImage(fe,px,py+TILE-30,TILE,26);
+        else{
+          ctx.strokeStyle="#8a5f30";ctx.lineWidth=4;
+          ctx.beginPath();ctx.moveTo(px,py+TILE-18);ctx.lineTo(px+TILE,py+TILE-18);
+          ctx.stroke();
+          ctx.fillStyle="#6b4a26";
+          ctx.fillRect(px+4,py+TILE-30,6,30);ctx.fillRect(px+TILE-10,py+TILE-30,6,30);
+        }
+      }else{ /* 無牆：樹籬 */
+        ctx.fillStyle="#3e8e4f";
+        ctx.beginPath();ctx.ellipse(px+TILE/2,py+TILE-12,24,13,0,0,7);ctx.fill();
+      }
+    };
+    for(let x=r.x0;x<r.x1;x++){seg(x,r.y0);seg(x,r.y1-1);}
+    for(let y=r.y0+1;y<r.y1-1;y++){seg(r.x0,y);seg(r.x1-1,y);}
+    /* 村口閘門＋木牌村名 */
+    for(const side in layout.gates){
+      const g=layout.gates[side];
+      let gx,gy;
+      if(side==="E"){gx=r.x1*TILE;gy=r.cy*TILE;}
+      else if(side==="W"){gx=r.x0*TILE;gy=r.cy*TILE;}
+      else if(side==="S"){gx=r.cx*TILE;gy=r.y1*TILE;}
+      else{gx=r.cx*TILE;gy=r.y0*TILE;}
+      ctx.fillStyle="#7a4a21";
+      ctx.fillRect(gx-42,gy-64,11,80);ctx.fillRect(gx+31,gy-64,11,80);
+      ctx.fillStyle="#9a6530";ctx.fillRect(gx-50,gy-74,100,13);
+      ctx.fillStyle=col.color;ctx.fillRect(gx-50,gy-74,100,5);
+      ctx.fillStyle="#6b3d0d";
+      ctx.beginPath();ctx.moveTo(gx-56,gy-74);ctx.lineTo(gx,gy-96);
+      ctx.lineTo(gx+56,gy-74);ctx.closePath();ctx.fill();
+    }
+    /* 主村口木牌（南門優先，冇就第一個門） */
+    const sides=Object.keys(layout.gates);
+    if(sides.length){
+      const side=layout.gates.S?"S":sides[0];
+      let sx,sy;
+      if(side==="E"){sx=r.x1*TILE+8;sy=r.cy*TILE+64;}
+      else if(side==="W"){sx=r.x0*TILE-8;sy=r.cy*TILE+64;}
+      else if(side==="S"){sx=r.cx*TILE+86;sy=r.y1*TILE+16;}
+      else{sx=r.cx*TILE+86;sy=r.y0*TILE-16;}
+      ctx.fillStyle="#6b4a26";ctx.fillRect(sx-4,sy,8,40);
+      ctx.font="900 26px 'jf open 粉圓','PingFang TC',sans-serif";
+      ctx.textAlign="center";ctx.textBaseline="middle";
+      const txt=cityName(c.id);
+      const tw=ctx.measureText(txt).width+30;
+      ctx.fillStyle="#8a5f30";
+      ctx.beginPath();
+      if(ctx.roundRect)ctx.roundRect(sx-tw/2,sy-38,tw,38,8);
+      else ctx.rect(sx-tw/2,sy-38,tw,38);
+      ctx.fill();
+      ctx.strokeStyle=col.color;ctx.lineWidth=4;ctx.stroke();
+      ctx.fillStyle="#fff6e0";ctx.fillText(txt,sx,sy-18);
+      if(detail){
+        ctx.font="900 16px 'jf open 粉圓','PingFang TC',sans-serif";
+        const sub="★"+s.lvl+"・"+L("冒險者","Petualang")+" Lv."+
+          Math.round(cityAdvAvg(c.id)*10)/10+"・⚔"+cityDefense(c.id)+
+          (s.raid?" 🚨"+L("攻村中","Diserang"):"");
+        const sw=ctx.measureText(sub).width+22;
+        ctx.fillStyle="rgba(255,255,255,.95)";
+        ctx.beginPath();
+        if(ctx.roundRect)ctx.roundRect(sx-sw/2,sy+3,sw,25,12);
+        else ctx.rect(sx-sw/2,sy+3,sw,25);
+        ctx.fill();
+        ctx.strokeStyle=col.color;ctx.lineWidth=2.4;ctx.stroke();
+        ctx.fillStyle="#4a3520";ctx.fillText(sub,sx,sy+16);
+      }
+    }
+    /* 角樓（有牆先有） */
+    if(s.wall>=1){
+      [[r.x0+1,r.y0+1],[r.x1-2,r.y0+1],[r.x0+1,r.y1-2],[r.x1-2,r.y1-2]]
+      .forEach(([tx,ty])=>{
+        const cx=(tx+.5)*TILE,by=(ty+1)*TILE;
+        ctx.fillStyle="#8a5a2e";ctx.fillRect(cx-24,by-86,48,86);
+        ctx.strokeStyle="rgba(90,55,20,.8)";ctx.lineWidth=2.4;
+        ctx.strokeRect(cx-24,by-86,48,86);
+        ctx.fillStyle=col.dark;
+        ctx.beginPath();ctx.moveTo(cx-34,by-82);ctx.lineTo(cx,by-122);
+        ctx.lineTo(cx+34,by-82);ctx.closePath();ctx.fill();
+        ctx.fillStyle="#ffe9a8";ctx.fillRect(cx-9,by-72,18,18);
+      });
+    }
+  }
+  function drawVillage(c,s,now,detail){
+    const layout=villageLayout(c,s);
+    const r=layout.rect;
+    drawVillageGround(c,s,layout,detail);
+    const drawables=[];
+    layout.buildings.forEach(b=>{
+      drawables.push({y:(b.y+2)*TILE,fn:()=>drawVillageBuilding(c,s,b,now,detail)});
+    });
+    layout.empty.forEach((p,i)=>{
+      const cx=(p.x+1.5)*TILE,by=(p.y+2)*TILE;
+      drawables.push({y:by,fn:()=>{
+        const h=hashN(layout.seed+i*29);
+        if(h>.55)drawTreeAt(p.x+1,p.y+1,"forest",detail);
+        else if(detail){
+          const props=["barrel","crate","bench","flower_pot_red","sack_grain","cart"];
+          const im=IMG["p_"+props[Math.floor(h*997)%props.length]];
+          if(im&&im.complete&&im.naturalWidth)drawSpriteFit(im,cx,by,40,56);
+          ctx.fillStyle="rgba(255,158,203,.8)";
+          for(let k=0;k<5;k++){
+            ctx.beginPath();
+            ctx.arc(cx-44+hashN(i*7+k)*88,by-8-hashN(i*11+k)*26,3.4,0,7);ctx.fill();
+          }
+        }
+      }});
+    });
+    /* 廣場道具：水井、告示板、燈柱、長椅 */
+    if(detail){
+      const props=[["notice_board",r.cx+4.5,r.cy-2.4],["lamp_post",r.cx-4.5,r.cy-2.4],
+        ["lamp_post",r.cx+4.5,r.cy+2.4],["bench",r.cx-3,r.cy+2.6],
+        ["barrel",r.cx-4.6,r.cy+1.8],["crate",r.cx+4.6,r.cy-1.6]];
+      props.forEach(([name,tx,ty])=>{
+        drawables.push({y:ty*TILE,fn:()=>{
+          const im=IMG["p_"+name];
+          if(im&&im.complete&&im.naturalWidth)
+            drawSpriteFit(im,tx*TILE,ty*TILE,34,52);
+        }});
+      });
+      drawables.push({y:(r.cy+1.6)*TILE,fn:()=>{
+        const im=IMG.b_well;
+        if(im&&im.complete&&im.naturalWidth)
+          drawSpriteFit(im,r.cx*TILE,(r.cy+1.6)*TILE,72,84);
+        else{
+          ctx.fillStyle="#9aa0a8";
+          ctx.beginPath();ctx.ellipse(r.cx*TILE,(r.cy+1.2)*TILE,34,16,0,0,7);ctx.fill();
+          ctx.fillStyle="#3d7dc4";
+          ctx.beginPath();ctx.ellipse(r.cx*TILE,(r.cy+1.15)*TILE,26,11,0,0,7);ctx.fill();
+        }
+      }});
+      /* 漁村船隻（村邊水面） */
+      if(["jinsha","honghu","longgong","chaoyin","fengbao","haijiao"].includes(c.id)){
+        drawables.push({y:(r.cy+7)*TILE,fn:()=>{
+          const bx=(r.x1+2.2)*TILE,by=(r.cy+7)*TILE;
+          const bob=Math.sin(now/520+c.x)*3.4;
+          ctx.fillStyle="rgba(70,150,220,.4)";
+          ctx.beginPath();ctx.ellipse(bx,by+8,74,24,0,0,7);ctx.fill();
+          ctx.fillStyle="#8a5a2e";
+          ctx.beginPath();ctx.moveTo(bx-52,by+bob);ctx.lineTo(bx+52,by+bob);
+          ctx.lineTo(bx+36,by+20+bob);ctx.lineTo(bx-36,by+20+bob);
+          ctx.closePath();ctx.fill();
+          ctx.strokeStyle="#5c3d1c";ctx.lineWidth=3.4;
+          ctx.beginPath();ctx.moveTo(bx,by+bob);ctx.lineTo(bx,by-58+bob);ctx.stroke();
+          ctx.fillStyle="#ffffff";
+          ctx.beginPath();ctx.moveTo(bx+3,by-54+bob);ctx.lineTo(bx+38,by-6+bob);
+          ctx.lineTo(bx+3,by-6+bob);ctx.closePath();ctx.fill();
+        }});
+      }
+    }
+    /* 村民：真走動、工作、巡邏 */
+    villageAgents(c,s,layout).forEach(a=>{
+      const st=agentState(a.route,a.speed,now,a.offset,a.pause,a.loop);
+      drawables.push({y:st.y,fn:()=>{
+        drawVillager(st.x,st.y,a.design,a.H,st.facing,st.moving,
+          now/150+a.phaseOff,now);
+        if(a.role==="farmer"&&!st.moving&&detail){
+          ctx.strokeStyle="#8a5a2e";ctx.lineWidth=3.4;ctx.lineCap="round";
+          const sw=Math.sin(now/240+a.phaseOff)*10;
+          ctx.beginPath();ctx.moveTo(st.x+16,st.y-34);
+          ctx.lineTo(st.x+30+sw,st.y-4);ctx.stroke();
+        }
+        if(a.role==="guard"&&detail){
+          ctx.strokeStyle="#c0c8d4";ctx.lineWidth=3.2;ctx.lineCap="round";
+          ctx.beginPath();ctx.moveTo(st.x+20,st.y+8);
+          ctx.lineTo(st.x+27,st.y-52);ctx.stroke();
+        }
+      }});
+    });
+    drawables.sort((a,b)=>a.y-b.y).forEach(d=>d.fn());
+    drawVillageFence(c,s,layout,detail);
+    /* 揀選框 */
+    const w=wmEnsure();
+    if(w.selFrom===c.id||w.selTo===c.id){
+      ctx.strokeStyle=w.selFrom===c.id?"#57c84b":"#ff5d8f";
+      ctx.lineWidth=6;ctx.setLineDash([26,18]);
+      ctx.lineDashOffset=-now/60;
+      ctx.strokeRect(r.x0*TILE-8,r.y0*TILE-8,VILL_W*TILE+16,VILL_H*TILE+16);
+      ctx.setLineDash([]);
+    }
+  }
+  function syncVillagerPositions(now){
+    const w=wmEnsure();
+    w.armies.forEach(a=>{
+      if(a.owner!=="player"||!a.villagers)return;
+      const p=armyMainPos(a);
+      const ang=p.ang||0;
+      a.villagers.forEach((n,i)=>{
+        const r=residentByName(n);if(!r)return;
+        const back=Math.floor(i/3)*36+20,side=((i%3)-1)*32;
+        r.x=p.x-Math.cos(ang)*back-Math.sin(ang)*side;
+        r.y=p.y-Math.sin(ang)*back+Math.cos(ang)*side+16;
+        r.facing=Math.cos(ang)>=0?"right":"left";
+        r.animT=(r.animT||0)+.14;
+        r.state=a.state==="wait"?"idle":"go";
+      });
+    });
+    residents.forEach(r=>{
+      if(!r.garrisonCity||r.garrisonCity==="capital")return;
+      const rect=villRect(r.garrisonCity);
+      const idx=residents.filter(x=>x.garrisonCity===r.garrisonCity).indexOf(r);
+      const route=[tilePt(rect.x0+3,rect.y0+3),tilePt(rect.x1-3,rect.y0+3),
+        tilePt(rect.x1-3,rect.y1-3),tilePt(rect.x0+3,rect.y1-3)];
+      const st=agentState(route,50,now,idx*9.1,0,true);
+      r.x=st.x;r.y=st.y;r.facing=st.facing;
+      r.animT=(r.animT||0)+.08;
+    });
+  }
+  /* 全圖總覽預繪（拉遠先用，入鏡逐格畫先係真地圖） */
+  let overviewCanvas=null,overviewSig="";
+  function drawOverview(){
+    const w=wmEnsure();
+    const sig=WM_CITIES.map(c=>ownerOf(c.id)).join(",");
+    if(!overviewCanvas||sig!==overviewSig){
+      overviewSig=sig;
+      overviewCanvas=document.createElement("canvas");
+      overviewCanvas.width=MW*2;overviewCanvas.height=MH*2;
+      const g=overviewCanvas.getContext("2d");
+      for(let y=0;y<MH;y+=2)for(let x=0;x<MW;x+=2){
+        let col;
+        if(x<HOME_MW&&y<HOME_MH)col="#7ab84f";
+        else{
+          const k=tileKind(x,y);
+          col=FLAT_COL[k]||FLAT_COL.grass;
+          const b=biomeAt(x,y);
+          if(k==="grass"&&b==="dragon")col="#5db894";
+          if(k==="grass"&&b==="gold")col="#a8b84f";
+          if(k==="grass"&&b==="dark")col="#5d7a4f";
+        }
+        g.fillStyle=col;g.fillRect(x*2,y*2,4,4);
+      }
+      g.fillStyle="#c9a86a";
+      roadTiles.forEach(k=>{
+        const [x,y]=k.split(",").map(Number);
+        g.fillRect(x*2-1,y*2-1,5,5);
+      });
+      WM_CITIES.forEach(c=>{
+        const r=villRect(c.id),col=WM_OWNERS[ownerOf(c.id)];
+        g.fillStyle=col.color;
+        g.globalAlpha=.85;
+        g.fillRect(r.x0*2,r.y0*2,(r.x1-r.x0)*2,(r.y1-r.y0)*2);
+        g.globalAlpha=1;
+        g.strokeStyle="#ffffff";g.lineWidth=2;
+        g.strokeRect(r.x0*2,r.y0*2,(r.x1-r.x0)*2,(r.y1-r.y0)*2);
+        g.fillStyle="#ffffff";
+        g.beginPath();g.arc(r.cx*2,r.cy*2,5,0,7);g.fill();
+      });
+    }
+    ctx.drawImage(overviewCanvas,0,0,WW,WH);
+  }
+  function drawWorldMain(now,scale){
+    if(!S.started||S.region!=="home")return;
+    const w=wmEnsure();
+    if(scale<0.16){ /* 拉遠睇全天下：總覽圖＋行軍旗，拖近即刻變返真格子村莊 */
+      drawOverview();
+      syncVillagerPositions(now);
+      drawArmies(now,scale,true);
+      return;
+    }
+    const detail=scale>=0.42;
+    const vx0=cam.x,vy0=cam.y,vx1=cam.x+CW/scale,vy1=cam.y+CH/scale;
+    const tx0=Math.max(0,Math.floor(vx0/TILE)-1),tx1=Math.min(MW-1,Math.ceil(vx1/TILE)+1);
+    const ty0=Math.max(0,Math.floor(vy0/TILE)-2),ty1=Math.min(MH-1,Math.ceil(vy1/TILE)+1);
+    const nature=[];
+    for(let y=ty0;y<=ty1;y++)for(let x=tx0;x<=tx1;x++){
+      const inHome=x<HOME_MW&&y<HOME_MH;
+      const isRoad=roadTiles.has(x+","+y);
+      if(inHome&&!isRoad)continue; /* 本村地面已預繪 */
+      if(isRoad){drawRoadTile(x,y,detail);continue;}
+      const inVill=inVillRect(x,y,0);
+      const kind=inVill?(biomeAt(x,y)==="snow"?"snow":"grass"):tileKind(x,y);
+      drawGroundTile(x,y,kind,detail);
+      if(kind==="forest"&&!inVill){
+        if(detail||hash2(x,y)>.4)
+          nature.push({y:(y+1)*TILE,fn:()=>drawTreeAt(x,y,kind,detail)});
+      }else if(kind==="mountain"&&!inVill){
+        if((x+y)%2===0&&hash2(x*3,y*3)>.28)
+          nature.push({y:(y+1)*TILE,fn:()=>drawMountainAt(x,y)});
+        else if(detail&&hash2(x*7,y*7)>.72){
+          nature.push({y:(y+1)*TILE,fn:()=>{
+            const im=IMG.n_rock_large;
+            if(im&&im.complete&&im.naturalWidth)
+              drawSpriteFit(im,(x+.5)*TILE,(y+1)*TILE,48,52);
+          }});
+        }
+      }else if(detail&&kind==="grass"&&!inVill){
+        const h=hash2(x*17,y*19);
+        if(h>.93){
+          nature.push({y:(y+1)*TILE,fn:()=>{
+            const im=IMG[h>.965?"n_bush_berries":"n_flowers_mixed"];
+            if(im&&im.complete&&im.naturalWidth)
+              ctx.drawImage(im,x*TILE+6,y*TILE+16,38,30);
+          }});
+        }
+      }
+    }
+    nature.sort((a,b)=>a.y-b.y).forEach(d=>d.fn());
+    /* 揀選行軍路線預覽：沿泥路 */
+    if(w.selFrom&&w.selTo&&w.selFrom!==w.selTo){
+      const path=findPath(w.selFrom,w.selTo,"player");
+      if(path){
+        ctx.strokeStyle="#ff5d8f";ctx.lineWidth=6;
+        ctx.lineCap="round";ctx.lineJoin="round";
+        ctx.setLineDash([26,18]);ctx.lineDashOffset=-now/45;
+        for(let i=0;i<path.length-1;i++){
+          const pts=roadPts(path[i],path[i+1]);
+          ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);
+          pts.forEach(p=>ctx.lineTo(p.x,p.y));ctx.stroke();
+        }
+        ctx.setLineDash([]);
+      }
+    }
+    /* 別村：入鏡先畫，40x32 格真村莊 */
+    WM_CITIES.forEach(c=>{
+      if(c.id==="capital")return;
+      const r=villRect(c.id);
+      if(r.x1*TILE<vx0-80||r.x0*TILE>vx1+80||
+         r.y1*TILE<vy0-80||r.y0*TILE>vy1+80)return;
+      drawVillage(c,w.cities[c.id],now,detail);
+    });
+    drawWorldActors(now,scale,detail);
+    syncVillagerPositions(now);
+    drawArmies(now,scale,false);
+  }
+  function drawArmies(now,scale,overview){
+    const w=wmEnsure();
+    const vx0=cam.x-160,vy0=cam.y-160;
+    const vx1=cam.x+CW/scale+160,vy1=cam.y+CH/scale+160;
+    w.armies.forEach(a=>{
+      const p=armyMainPos(a);
+      if(p.x<vx0||p.x>vx1||p.y<vy0||p.y>vy1)return;
+      const col=WM_OWNERS[a.owner];
+      const ang=p.ang||0;
+      /* 剩餘行軍路線：沿泥路虛線畫到目標村，過橋繞山口都睇得清；
+         來犯我方村用紅色粗線預警，唔會無聲無息殺到 */
+      const incoming=a.kind==="invade"&&a.owner!=="player"&&
+        ownerOf(a.to)==="player";
+      const u=clamp(1/Math.max(scale,.01),1,70);
+      ctx.save();
+      ctx.lineCap="round";ctx.lineJoin="round";
+      ctx.setLineDash([22*u,15*u]);ctx.lineDashOffset=-now/(45*u);
+      for(let pass=0;pass<2;pass++){
+        ctx.strokeStyle=pass===0?"rgba(255,255,255,.75)":
+          incoming?"rgba(224,72,62,.95)":col.color;
+        ctx.globalAlpha=pass===0?.8:(incoming||a.owner==="player"?.9:.55);
+        ctx.lineWidth=(pass===0?8.5:5)*u;
+        for(let i=a.seg;i<a.path.length-1;i++){
+          const pts=roadPts(a.path[i],a.path[i+1]);
+          ctx.beginPath();
+          if(i===a.seg)ctx.moveTo(p.x,p.y);
+          else ctx.moveTo(pts[0].x,pts[0].y);
+          pts.forEach(q=>ctx.lineTo(q.x,q.y));
+          ctx.stroke();
+        }
+      }
+      ctx.restore();ctx.globalAlpha=1;ctx.setLineDash([]);
+      if(a.kind==="invade"){
+        const tp=mainPos(a.to);
+        ctx.save();
+        ctx.strokeStyle=incoming?"#e0483e":col.color;
+        ctx.lineWidth=4*u;ctx.setLineDash([16*u,11*u]);
+        ctx.lineDashOffset=-now/(60*u);
+        ctx.beginPath();
+        ctx.arc(tp.x,tp.y,(46+Math.sin(now/260)*7)*u,0,7);ctx.stroke();
+        ctx.restore();ctx.setLineDash([]);
+      }
+      if(!overview){
+        for(let i=1;i<=3;i++){
+          ctx.fillStyle="rgba(230,210,170,"+(.4-i*.1)+")";
+          ctx.beginPath();
+          ctx.arc(p.x-Math.cos(ang)*i*32,p.y-Math.sin(ang)*i*32+14,15+i*6,0,7);
+          ctx.fill();
+        }
+      }
+      const generic=!(a.owner==="player"&&a.villagers&&a.villagers.length);
+      if(generic&&!overview){
+        /* 敵方／勢力村民隊：真村民組隊沿泥路行，同本村村民一樣大 */
+        const nShow=clamp(Math.round(a.troops/6),4,8);
+        for(let i=0;i<nShow;i++){
+          const back=Math.floor(i/2)*38+18,side=(i%2?20:-20);
+          const px=p.x-Math.cos(ang)*back-Math.sin(ang)*side;
+          const py=p.y-Math.sin(ang)*back+Math.cos(ang)*side+16;
+          const design=villagerDesign(a.owner,"guard",i,a.id*101);
+          drawVillager(px,py,design,72,
+            Math.cos(ang)>=0?"right":"left",a.state!=="wait",
+            now/150+i*1.7,now);
+          ctx.strokeStyle="#d6dde8";ctx.lineWidth=3.2;ctx.lineCap="round";
+          ctx.beginPath();ctx.moveTo(px+20,py+8);ctx.lineTo(px+27,py-52);ctx.stroke();
+        }
+      }
+      ctx.strokeStyle="#5c3d1c";ctx.lineWidth=overview?10:4.4;
+      ctx.beginPath();ctx.moveTo(p.x,p.y-8);ctx.lineTo(p.x,p.y-(overview?150:92));ctx.stroke();
+      const wave=Math.sin(now/220+a.id)*5;
+      const fh=overview?150:92,fw=overview?110:58;
+      ctx.fillStyle=col.color;
+      ctx.beginPath();ctx.moveTo(p.x,p.y-fh);
+      ctx.lineTo(p.x+fw,p.y-fh+fh*.28+wave);ctx.lineTo(p.x,p.y-fh+fh*.55);
+      ctx.closePath();ctx.fill();
+      ctx.strokeStyle="#ffffff";ctx.lineWidth=overview?5:2.4;ctx.stroke();
+      if(a.kind==="invade"){
+        ctx.fillStyle="#e0483e";
+        ctx.beginPath();ctx.arc(p.x+fw*.85,p.y-fh-8,overview?26:13,0,7);ctx.fill();
+        ctx.strokeStyle="#ffffff";ctx.lineWidth=overview?5:2.4;ctx.stroke();
+        ctx.fillStyle="#ffffff";
+        ctx.font="900 "+(overview?34:17)+"px sans-serif";
+        ctx.textAlign="center";ctx.textBaseline="middle";
+        ctx.fillText("!",p.x+fw*.85,p.y-fh-7);
+      }
+    });
+  }
+
+  /* 別村冒險者＋周邊怪物＋攻村怪：真喺大地圖打，拖去睇到升級受傷 */
+  function drawWorldActors(now,scale,detail){
+    const w=wmEnsure();
+    const vx0=cam.x-120,vy0=cam.y-120;
+    const vx1=cam.x+CW/scale+120,vy1=cam.y+CH/scale+120;
+    const inView=(x,y)=>x>=vx0&&x<=vx1&&y>=vy0&&y<=vy1;
+    /* 中距離（844×390 拉遠少少）名牌血條反向放大，螢幕上保持可讀大小 */
+    const k=clamp(1/Math.max(scale,.01),1,2.4);
+    const showLabels=scale>=0.30;
+    const hpBar=(x,y,w2,ratio,color)=>{
+      w2*=k;
+      ctx.fillStyle="rgba(255,255,255,.92)";
+      ctx.beginPath();
+      if(ctx.roundRect)ctx.roundRect(x-w2/2-2*k,y-2*k,w2+4*k,10*k,5*k);
+      else ctx.rect(x-w2/2-2*k,y-2*k,w2+4*k,10*k);
+      ctx.fill();
+      ctx.fillStyle="rgba(90,50,25,.35)";ctx.fillRect(x-w2/2,y,w2,6*k);
+      ctx.fillStyle=color;
+      if(ratio>0)ctx.fillRect(x-w2/2,y,Math.max(5*k,w2*clamp(ratio,0,1)),6*k);
+    };
+    const label=(x,y,text,fill)=>{
+      ctx.font="900 "+(13*k)+"px 'jf open 粉圓','PingFang TC',sans-serif";
+      const tw=ctx.measureText(text).width+12*k;
+      ctx.fillStyle="rgba(255,255,255,.94)";
+      ctx.beginPath();
+      if(ctx.roundRect)ctx.roundRect(x-tw/2,y-10*k,tw,20*k,10*k);
+      else ctx.rect(x-tw/2,y-10*k,tw,20*k);
+      ctx.fill();
+      ctx.strokeStyle=fill;ctx.lineWidth=1.8*k;ctx.stroke();
+      ctx.fillStyle="#4a3520";ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.fillText(text,x,y+k);
+    };
+    WM_CITIES.forEach(c=>{
+      if(c.id==="capital")return;
+      const st=w.cities[c.id],col=WM_OWNERS[st.owner];
+      const cx=c.x*TILE,cy=c.y*TILE;
+      if(cx<vx0-1500||cx>vx1+1500||cy<vy0-1200||cy>vy1+1200)return;
+      /* 攻村警報＋村口完整度 */
+      if(st.raid&&inView(cx,cy-560)){
+        label(cx,cy-560,"🚨 "+L("怪物攻村","Monster menyerang")+" "+
+          Math.max(0,Math.round(st.raid.integrity))+"%","#e0483e");
+        hpBar(cx,cy-538,150,st.raid.integrity/100,"#e0483e");
+      }
+      /* 狩獵巢穴標記：拖去村外就知邊度有怪打 */
+      if(detail)(st.mons||[]).forEach(m=>{
+        if(m.raid)return;
+        const x=m.hx*TILE,y=m.hy*TILE;
+        if(!inView(x,y))return;
+        ctx.fillStyle="rgba(120,85,45,.35)";
+        ctx.beginPath();ctx.ellipse(x,y+8,52,17,0,0,7);ctx.fill();
+        ctx.strokeStyle="rgba(150,105,55,.65)";ctx.lineWidth=2.4;
+        ctx.setLineDash([9,7]);ctx.lineDashOffset=-now/70;
+        ctx.beginPath();ctx.ellipse(x,y+8,52,17,0,0,7);ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.font="900 19px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+        ctx.fillText("🦴",x-40,y-4);
+      });
+      /* 周邊怪物／攻村怪 */
+      (st.mons||[]).forEach(m=>{
+        if(m.dead)return;
+        const x=m.x*TILE,y=m.y*TILE;
+        if(!inView(x,y))return;
+        const H=m.raid?72:64;
+        ctx.fillStyle="rgba(60,35,10,.28)";
+        ctx.beginPath();ctx.ellipse(x,y+3,H*.32,H*.075,0,0,7);ctx.fill();
+        const spr=monsterSprite(m.type,m.facing||"left",now/170+m.seed,!!m.moving,m.hp<m.maxhp*.3);
+        const sc=H/BAKE_H;
+        const bounce=m.moving?-Math.abs(Math.sin(now/170+m.seed))*3:Math.sin(now/520+m.seed)*2;
+        ctx.save();ctx.translate(x,y+bounce);
+        if(m.flash>0)ctx.scale(1.14,.88);
+        ctx.drawImage(spr,-SPR_OX*sc,-SPR_OY*sc,SPR_W*sc,SPR_H*sc);
+        ctx.restore();
+        if(m.flash>0){
+          ctx.globalAlpha=.35;ctx.fillStyle="#ffffff";
+          ctx.beginPath();ctx.ellipse(x,y-H*.44,H*.4,H*.4,0,0,7);ctx.fill();
+          ctx.globalAlpha=1;
+        }
+        if(m.hp<m.maxhp||m.raid)hpBar(x,y-H-12*k,48,m.hp/m.maxhp,m.raid?"#ff6b5c":"#ffb84d");
+        if(showLabels)label(x,y-H-28*k,(m.raid?"🚨":"")+monName(m.type)+" Lv."+m.level+
+          " HP"+Math.max(0,Math.round(m.hp))+"/"+m.maxhp,
+          m.raid?"#e0483e":"#c98a4a");
+      });
+      /* 冒險者：出村打怪／返村休息／守村迎戰，裝備等級睇得出 */
+      (st.adv||[]).forEach(a=>{
+        const x=a.x*TILE,y=a.y*TILE;
+        if(!inView(x,y))return;
+        const job=advJob(a);
+        const design=villagerDesign(st.owner,job.role,a.seed,c.x*31+c.y*17);
+        drawVillager(x,y,design,72,a.facing||"right",!!a.moving,now/150+a.seed,now);
+        /* 武器／法杖：裝備越勁越長越閃 */
+        const dir=a.facing==="left"?-1:1;
+        const swing=a.state==="fight"||a.state==="defend"?
+          Math.sin(now/95+a.seed)*.75:.25;
+        ctx.strokeStyle=GEAR_COLS[a.gear]||"#9aa0a8";
+        ctx.lineWidth=3.4+a.gear*.55;ctx.lineCap="round";
+        ctx.beginPath();
+        ctx.moveTo(x+dir*17,y-30);
+        ctx.lineTo(x+dir*(30+a.gear*3.4),y-52-swing*17);
+        ctx.stroke();
+        if(a.gear>=3){
+          ctx.fillStyle=GEAR_COLS[a.gear];
+          ctx.beginPath();ctx.arc(x+dir*(32+a.gear*3.4),y-54-swing*17,4.6,0,7);ctx.fill();
+        }
+        if(a.gear>=2){ /* 盾 */
+          ctx.fillStyle=col.color;
+          ctx.beginPath();
+          if(ctx.roundRect)ctx.roundRect(x-dir*27-8,y-44,16,25,6);
+          else ctx.rect(x-dir*27-8,y-44,16,25);
+          ctx.fill();
+          ctx.strokeStyle="#ffffff";ctx.lineWidth=1.8;ctx.stroke();
+        }
+        if(a.flash>0){
+          ctx.globalAlpha=.35;ctx.fillStyle="#ff8a7a";
+          ctx.beginPath();ctx.ellipse(x,y-34,27,34,0,0,7);ctx.fill();
+          ctx.globalAlpha=1;
+        }
+        if(a.hp<advMaxHp(a))hpBar(x,y-84-6*k,46,a.hp/advMaxHp(a),
+          a.hp<advMaxHp(a)*.35?"#e0483e":"#57c84b");
+        if(showLabels){
+          const stateTxt=a.state==="fight"?L("打怪中","Berburu"):
+            a.state==="hunt"?L("出村打怪","Keluar berburu"):
+            a.state==="return"?L("帶傷返村","Pulang terluka"):
+            a.state==="rest"?L("休養中","Istirahat"):
+            a.state==="defend"?L("守村迎戰","Menjaga desa"):L("待命","Siaga");
+          /* 名牌上下錯開，兩人打同一隻怪都唔疊埋 */
+          const ai2=(st.adv||[]).indexOf(a);
+          label(x,y-104-14*k-(ai2%2)*26*k,
+            job.icon+a.name+" Lv."+a.level+"・"+stateTxt,col.color);
+        }
+        if(a.state==="rest"&&showLabels){
+          ctx.font="900 "+(17*k)+"px sans-serif";ctx.textAlign="center";
+          ctx.fillStyle="#5a7ac9";
+          ctx.fillText("💤",x+24*k,y-72+Math.sin(now/420+a.seed)*3);
+        }
+      });
+    });
+    /* 傷害／升級／戰利品浮字 */
+    wmFx.forEach(f=>{
+      const x=f.x*TILE,y=f.y*TILE;
+      if(!inView(x,y))return;
+      ctx.globalAlpha=clamp(1.15-f.t,0,1);
+      ctx.font="900 "+(16*k)+"px 'jf open 粉圓','PingFang TC',sans-serif";
+      ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.lineWidth=3.4*k;ctx.strokeStyle="rgba(255,255,255,.92)";
+      ctx.strokeText(f.text,x,y);
+      ctx.fillStyle=f.color;ctx.fillText(f.text,x,y);
+      ctx.globalAlpha=1;
+    });
+  }
+  function drawWorldLabelsMain(now,scale){
+    if(!S.started||S.region!=="home")return;
+    const w=wmEnsure();
+    ctx.textAlign="center";ctx.textBaseline="middle";
+    /* 名牌避讓排版：直屏全圖村距得約 55px，名牌闊過村距，
+       逐個按優先次序試上下左右錯開位，唔重疊先放；
+       錯開太遠就畫引線連返村中心，唔會認錯村。 */
+    const items=[],placed=[];
+    const addItem=(sx,sy,text,fill,fs,pri,style)=>{
+      if(sx<-160||sx>CW+160||sy<-60||sy>CH+60)return;
+      ctx.font="900 "+fs+"px 'jf open 粉圓','PingFang TC',sans-serif";
+      const tw=ctx.measureText(text).width+16,th=fs+11;
+      items.push({ax:sx,ay:sy,text:text,fill:fill,fs:fs,pri:pri,
+        style:style||"pill",tw:tw,th:th});
+    };
+    /* 來犯預警橫額：行軍期間常駐，唔靠一閃即逝嘅 toast；
+       有幾多日準備一眼睇到，唔會無預警瞬滅 */
+    const incoming=w.armies.filter(a=>a.kind==="invade"&&
+      a.owner!=="player"&&ownerOf(a.to)==="player")
+      .sort((x,y)=>armyEta(x)-armyEta(y))[0];
+    if(incoming){
+      const txt="⚠️ "+L(ownerName(incoming.owner)+"村民隊 "+incoming.troops+
+        "人來犯"+cityName(incoming.to)+"・約"+armyEta(incoming)+
+        "日到・撳「天下」截擊／派援村隊",
+        "Tim warga "+ownerName(incoming.owner)+" "+incoming.troops+
+        " menyerang "+cityName(incoming.to)+"・sekitar "+
+        armyEta(incoming)+" hari");
+      const fs=CW<420?11.5:13;
+      ctx.font="900 "+fs+"px 'jf open 粉圓','PingFang TC',sans-serif";
+      const tw=Math.min(CW-16,ctx.measureText(txt).width+22),th=fs+13;
+      const bx=CW/2,by=CW>CH?44:96;
+      placed.push({x:bx-tw/2,y:by-th/2,w:tw,h:th});
+      ctx.fillStyle="rgba(224,72,62,.96)";
+      ctx.beginPath();
+      if(ctx.roundRect)ctx.roundRect(bx-tw/2,by-th/2,tw,th,th/2);
+      else ctx.rect(bx-tw/2,by-th/2,tw,th);
+      ctx.fill();
+      ctx.strokeStyle="#ffffff";ctx.lineWidth=2.2;ctx.stroke();
+      ctx.fillStyle="#ffffff";ctx.fillText(txt,bx,by+1);
+    }
+    /* 拉遠／中距離：村名牌幫手認路；拉近就睇村口木牌，唔遮畫面 */
+    if(scale<0.42){
+      WM_CITIES.forEach(c=>{
+        const p=mainPos(c.id),col=WM_OWNERS[ownerOf(c.id)];
+        const sx=(p.x-cam.x)*scale,sy=(p.y-cam.y)*scale;
+        const st=cityState(c.id);
+        const pri=(st.owner==="player"?70:40)+st.lvl*2+
+          (w.selFrom===c.id||w.selTo===c.id?25:0)+(st.raid?20:0);
+        addItem(sx,sy-14,c.icon+" "+cityName(c.id)+" ★"+st.lvl+
+          " Lv."+Math.round(cityAdvAvg(c.id))+
+          (scale<0.16?"":" ⚔"+cityDefense(c.id))+(st.raid?" 🚨":""),
+          col.color,scale<0.16?10.5:12.5,pri,"pill");
+      });
+    }
+    w.armies.forEach(a=>{
+      const p=armyMainPos(a),col=WM_OWNERS[a.owner];
+      const sx=(p.x-cam.x)*scale,sy=(p.y+62-cam.y)*scale;
+      const inc=a.kind==="invade"&&a.owner!=="player"&&
+        ownerOf(a.to)==="player";
+      const kindTxt=a.kind==="invade"?L("出征攻","menyerang "):
+        a.kind==="reinforce"?L("援村去","bantu "):
+        a.kind==="intercept"?L("截擊去","cegat ke "):
+        L("帶傷返","pulang terluka ke ");
+      const label=(inc?"⚠️":a.kind==="invade"?"⚔️":
+        a.kind==="reinforce"?"🛡️":a.kind==="intercept"?"🎯":"↩️")+
+        (a.villagers&&a.villagers.length?
+          a.villagers.slice(0,2).join("、")+(a.villagers.length>2?"等":"")+
+          L("村民隊"," tim warga"):
+          ownerName(a.owner)+L("村民隊"," tim warga"))+" "+a.troops+
+        L("人・","・")+kindTxt+cityName(a.to)+"・"+
+        (a.state==="wait"?L("埋伏中","menyergap"):
+          L("仲有","sisa ")+armyEta(a)+L("日"," hari"))+
+        "・🌾"+Math.max(0,Math.round(a.grain))+(a.grain<=0?"!":"");
+      addItem(sx,sy,label,inc?"#e0483e":col.color,12.5,
+        inc?100:a.owner==="player"?80:50,"tag");
+    });
+    /* 帶傷休養／駐守新居民：地圖上常駐標籤，唔使開面板先知邊個停工 */
+    if(scale>=0.30){
+      residents.forEach(r=>{
+        const sx=(r.x-cam.x)*scale,sy=(r.y-cam.y)*scale-56;
+        if(r.restLeft>0&&!r.expedition)
+          addItem(sx,sy,"🩹 "+r.name+"・"+
+            L("帶傷休養中・暫停工作","terluka istirahat")+"・HP"+
+            Math.round(r.hp)+"/"+r.maxhp,"#e0483e",11.5,55,"tag");
+        else if(r.garrisonCity&&scale>=0.55)
+          addItem(sx,sy,"🏘️ "+r.name+"・"+
+            L("駐守","menjaga ")+cityName(r.garrisonCity),
+            WM_OWNERS.player.color,11.5,30,"tag");
+      });
+    }
+    items.sort((x,y)=>y.pri-x.pri);
+    const overlaps=(x,y,it)=>{
+      let area=0;
+      for(const q of placed){
+        const ox=Math.min(x+it.tw/2,q.x+q.w)-Math.max(x-it.tw/2,q.x);
+        const oy=Math.min(y+it.th/2,q.y+q.h)-Math.max(y-it.th/2,q.y);
+        if(ox>-3&&oy>-3)area+=(ox+3)*(oy+3);
+      }
+      return area;
+    };
+    const offsets=[[0,0],[0,-24],[0,24],[-34,-12],[34,-12],[-34,14],[34,14],
+      [0,-48],[0,48],[-64,0],[64,0],[-64,-30],[64,-30],[-64,32],[64,32],
+      [0,-72],[0,72],[-96,-16],[96,-16],[-96,20],[96,20],[0,-96],[0,96]];
+    items.forEach(it=>{
+      let best=null,bestArea=1e18;
+      for(const [dx,dy] of offsets){
+        const x=clamp(it.ax+dx,it.tw/2+4,Math.max(it.tw/2+4,CW-it.tw/2-4));
+        const y=clamp(it.ay+dy,it.th/2+4,Math.max(it.th/2+4,CH-it.th/2-4));
+        const area=overlaps(x,y,it)+Math.hypot(dx,dy)*.6;
+        if(area<bestArea){bestArea=area;best={x:x,y:y};}
+        if(area<=Math.hypot(dx,dy)*.6+.01)break;
+      }
+      const sx=best.x,sy=best.y;
+      placed.push({x:sx-it.tw/2,y:sy-it.th/2,w:it.tw,h:it.th});
+      if(Math.hypot(sx-it.ax,sy-it.ay)>30){
+        ctx.strokeStyle="rgba(255,255,255,.85)";ctx.lineWidth=2.6;
+        ctx.beginPath();ctx.moveTo(it.ax,it.ay+8);ctx.lineTo(sx,sy);ctx.stroke();
+        ctx.strokeStyle=it.fill;ctx.lineWidth=1.4;
+        ctx.beginPath();ctx.moveTo(it.ax,it.ay+8);ctx.lineTo(sx,sy);ctx.stroke();
+        ctx.fillStyle=it.fill;
+        ctx.beginPath();ctx.arc(it.ax,it.ay+8,3.4,0,7);ctx.fill();
+        ctx.strokeStyle="#ffffff";ctx.lineWidth=1.4;ctx.stroke();
+      }
+      ctx.font="900 "+it.fs+"px 'jf open 粉圓','PingFang TC',sans-serif";
+      ctx.fillStyle=it.style==="pill"?it.fill:"rgba(255,255,255,.96)";
+      ctx.beginPath();
+      if(ctx.roundRect)ctx.roundRect(sx-it.tw/2,sy-it.th/2,it.tw,it.th,it.th/2);
+      else ctx.rect(sx-it.tw/2,sy-it.th/2,it.tw,it.th);
+      ctx.fill();
+      ctx.strokeStyle=it.style==="pill"?"rgba(255,255,255,.95)":it.fill;
+      ctx.lineWidth=2;ctx.stroke();
+      ctx.fillStyle=it.style==="pill"?"#ffffff":"#4a3520";
+      ctx.fillText(it.text,sx,sy+1);
+    });
+  }
+  window.__avWorldDrawMain=drawWorldMain;
+  window.__avWorldLabelsMain=drawWorldLabelsMain;
+  function escW(t){return String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+
+  function villageDetailHtml(id){
+    const s=cityState(id),sum=villageSummary(id);
+    const dev=DEV_KINDS.find(k=>k.id===s.dev.kind);
+    const req=devReq(id,s.dev.kind),inv=invadeReady(id);
+    const check=items=>items.map(i=>(i.ok?"✅":"❌")+L(i.zh,i.idn)+" "+i.cur+"/"+i.need).join("・");
+    let h="<p style='margin:3px 0'><small>"+
+      "⭐★"+s.lvl+"・👥"+s.pop+"・🍖"+L("糧食","makanan")+" "+sum.food+
+      "・🪙"+sum.gold+"・🧱"+L("材料","bahan")+" "+sum.mat+
+      "・🌾"+L("農田","ladang")+" Lv."+s.fields+
+      "・🏮"+L("市集","pasar")+" Lv."+s.market+
+      "・⚔️"+L("訓練場","latihan")+" Lv."+s.barracks+
+      "・🧱"+L("木柵","pagar")+" Lv."+s.wall+
+      "<br>🧑‍🤝‍🧑"+L("冒險者平均","Petualang rata-rata")+" Lv."+sum.advAvg+
+      "（"+L("最高","tertinggi")+" Lv."+sum.advMax+"）・🗡️"+L("裝備平均","perlengkapan rata-rata")+" "+
+      sum.gearAvg+"・👾"+L("累計打怪","monster dibunuh")+" "+s.kills+
+      "・⚔️"+L("村莊戰力","kekuatan desa")+" "+sum.power+
+      (s.overlord?"・🏳️"+L("受"+cityName(s.overlord)+"管轄","di bawah "+cityName(s.overlord)):"")+
+      "<br>"+(id==="capital"?"👾"+L("本村每季怪物攻村，冒險者守橋迎戰","Monster menyerang desa kita tiap musim, petualang menjaga jembatan"):
+        s.raid?"🚨<b>"+L("怪物攻村中！完整度","Monster menyerang! Integritas")+" "+
+        Math.max(0,Math.round(s.raid.integrity))+"%</b>":
+        "👾"+L("下次怪物攻村約","Serangan monster berikutnya sekitar")+" "+sum.nextRaid+L("日"," hari")+
+        "（"+L("守住","bertahan")+" "+s.raidWins+"・"+L("被掠奪","dijarah")+" "+s.raidLosses+"）")+
+      "</small></p>";
+    /* 戰力組成：邊部分強邊部分弱一眼睇晒，侵略前自己計數 */
+    const pw=cityPowerParts(id);
+    h+="<p style='margin:3px 0'><small>⚔️<b>"+
+      L("戰力組成（合計 ","Komposisi kekuatan (total ")+pw.total+"）</b><br>"+
+      pw.parts.map(p=>p.icon+L(p.zh,p.idn)+(p.note?"（"+p.note+"）":"")+
+        " <b>"+p.val+"</b>").join("・")+"</small></p>";
+    if(id!=="capital"){
+      h+="<p style='margin:3px 0'><small>"+dev.icon+" <b>"+
+        L("發展中","Berkembang")+"："+L(dev.zh,dev.idn)+" "+sum.devPct+"%</b>"+
+        (req.ok?" ✅"+L("條件滿足，建設進行中","Syarat terpenuhi, membangun"):
+          " ⏸️"+L("條件未滿足，建設停低，先打怪儲糧儲人","Syarat belum terpenuhi, pembangunan berhenti"))+
+        "<br>"+check(req.items)+"</small></p>";
+      if(s.lvl<5){
+        const hall=devReq(id,"hall");
+        h+="<p style='margin:3px 0'><small>⭐<b>"+L("升★"+(s.lvl+1)+"條件","Syarat naik ★"+(s.lvl+1))+
+          "</b>："+check(hall.items)+"</small></p>";
+      }
+      if(s.owner==="player"){
+        h+="<p style='margin:3px 0'><small>🚩<b>"+
+          L("我方村莊：冒險者照打怪守村，出征鄰村由村長喺面板派村民隊。",
+            "Desa kita: petualang berburu dan menjaga desa, serangan ke tetangga dikirim kepala desa.")+
+          "</b></small></p>";
+      }else{
+        h+="<p style='margin:3px 0'><small>🚩<b>"+
+          (inv.ok?L("已滿足侵略條件，夠強先會組村民出征鄰村","Syarat invasi terpenuhi, cukup kuat untuk menyerang tetangga"):
+            L("未滿足侵略條件，唔會亂侵略","Syarat invasi belum terpenuhi, tidak akan menyerang sembarangan"))+
+          "</b><br>"+check(inv.items)+"</small></p>";
+      }
+      if(sum.adv.length){
+        const stateZh={fight:"打怪中",hunt:"出村打怪",return:"返村",rest:"休息療傷",defend:"守村迎戰",idle:"待命"};
+        const stateId={fight:"Berburu",hunt:"Keluar berburu",return:"Pulang",rest:"Istirahat",defend:"Menjaga desa",idle:"Siaga"};
+        h+="<p style='margin:3px 0'><small>🧑‍🤝‍🧑"+
+          sum.adv.map(a=>{
+            const job=ADV_JOBS.find(j=>j.id===a.job)||ADV_JOBS[0];
+            return job.icon+a.name+" "+L(job.zh,job.idn)+" Lv."+a.level+
+              " 🗡️"+L(GEAR_NAMES[a.gear][0],GEAR_NAMES[a.gear][1])+
+              " HP"+a.hp+"/"+a.maxhp+"・"+L(stateZh[a.state]||a.state,stateId[a.state]||a.state)+
+              "・👾"+a.kills;
+          }).join("<br>🧑‍🤝‍🧑")+"</small></p>";
+      }
+    }
+    return h;
+  }
+  function wmPanelsHtml(){
+    const w=wmEnsure(),t=tierW();
+    const from=w.selFrom,to=w.selTo;
+    let sel="";
+    if(from){
+      const s=cityState(from),c=cityDef(from);
+      const dev=DEV_KINDS.find(k=>k.id===s.dev.kind);
+      sel+="<p style='margin:4px 0'>🟢 <b>"+L("起點","Awal")+"："+c.icon+" "+cityName(from)+"</b>（"+ownerName(s.owner)+"）"+
+        "・⚔️"+L("守村村民","penjaga desa")+" "+s.garrison+"・🧱"+L("木柵","pagar kayu")+" Lv."+s.wall+
+        "・🏮"+L("市集","pasar")+" Lv."+s.market+"・⚔️"+L("訓練場","lapangan latihan")+" Lv."+s.barracks+
+        "・👥"+s.pop+"・💗"+L("民心","hati")+" "+Math.round(s.loyalty)+
+        "<br><small>"+dev.icon+" "+L("建設進行中","Sedang membangun")+"："+L(dev.zh,dev.idn)+" "+
+        Math.round(s.dev.progress*100)+"%・"+L("防禦力","pertahanan")+" "+cityDefense(from)+"</small></p>"+
+        villageDetailHtml(from);
+    }
+    if(to){
+      const s=cityState(to),c=cityDef(to);
+      const dev=DEV_KINDS.find(k=>k.id===s.dev.kind);
+      sel+="<p style='margin:4px 0'>🔴 <b>"+L("目標","Target")+"："+c.icon+" "+cityName(to)+"</b>（"+ownerName(s.owner)+
+        (atWar("player",s.owner)?" ⚔️"+L("交戰中","berperang"):allied("player",s.owner)&&s.owner!=="player"?" 🤝"+L("盟友","sekutu"):"")+"）"+
+        "・⚔️"+L("守村村民","penjaga desa")+" "+s.garrison+"・🧱Lv."+s.wall+"・👥"+s.pop+
+        "<br><small>"+dev.icon+" "+L("建設進行中","Sedang membangun")+"："+L(dev.zh,dev.idn)+" "+
+        Math.round(s.dev.progress*100)+"%・"+L("防禦力","pertahanan")+" "+cityDefense(to)+"</small></p>"+
+        villageDetailHtml(to);
+    }
+    let route="";
+    if(from&&to&&from!==to){
+      const path=findPath(from,to,"player");
+      if(path){
+        const days=pathDays(path);
+        const teamNow=ensureTeam();
+        const troops=Math.max(3,teamNow.length);
+        route="<p style='margin:4px 0'><small>🛣️ "+path.map(cityName).join(" → ")+
+          "・"+L("行軍","mars")+" "+days+" "+L("日","hari")+"・"+L("糧草需","logistik perlu")+" "+
+          grainNeed(troops,days)+"（"+L("現有食物","makanan sekarang")+" "+Math.floor(S.foodStock)+"）</small></p>";
+      }else{
+        const rs=roadStatus(from,to,"player");
+        route="<p style='margin:4px 0'><small>🚧 "+(rs.status==="broken"?
+          L("泥路斷開：泥路圖上冇連通路段去"+cityName(to)+"（唔係敵村擋路）。",
+            "Jalan tanah terputus ke "+cityName(to)+"."):
+          L("泥路冇斷（"+rs.roadPath.map(cityName).join(" → ")+
+            "），但沿途敵村擋路："+rs.blockers.map(id=>cityName(id)+
+            "（"+ownerName(ownerOf(id))+"）").join("、")+
+            "。先攻下或者結盟，條路先通，村民隊唔可以穿過敵村。",
+            "Jalan tanah ada ("+rs.roadPath.map(cityName).join(" → ")+
+            ") tapi desa musuh menghalangi: "+rs.blockers.map(cityName).join(", ")+
+            ". Rebut dulu atau bersekutu."))+"</small></p>";
+      }
+    }
+    const team=ensureTeam();
+    const availList=availableVillagers(from||"capital");
+    const resting=residents.filter(r=>(r.restLeft>0)&&!r.expedition);
+    const stationed=residents.filter(r=>r.garrisonCity);
+    const picker=
+      "<h3 style='margin:8px 0 2px'>🚩 "+L("村民出征隊（放低工作組隊）","Tim Warga Berangkat (tinggalkan pekerjaan)")+"</h3>"+
+      "<p style='margin:3px 0'><small>"+
+      L("揀村民出征：佢哋會停低原本工作，沿村路行去目標村，入境攻擊對方民眾同守村村民。受傷返村要休息停工；攻陷會留一半駐守。已揀 "+team.length+
+        " 人・戰力 "+teamPower(team)+"・可出征 "+availList.length+" 人。",
+        "Pilih warga: mereka berhenti bekerja, mars ke desa target, menyerang warga dan penjaga desa lawan. Terluka pulang istirahat; menang separuh tinggal menjaga. Terpilih "+team.length+" orang・kekuatan "+teamPower(team)+".")+
+      "</small></p><p style='margin:3px 0'>"+
+      availList.map(r=>{
+        const on=team.includes(r.name);
+        return '<button class="tbtn" style="min-height:42px;margin:2px;'+
+          (on?"outline:3px solid #ff5d8f;background:#ffe3ee;":"")+
+          '" onclick="wmToggleVillager(\''+r.name+'\')">'+
+          (on?"✅ ":"")+r.name+"・"+r.job+" Lv."+(r.level||1)+
+          " ⚔"+r.atk+" HP"+Math.round(r.hp)+"</button>";
+      }).join("")+"</p>"+
+      "<p style='margin:3px 0'>"+
+      '<button class="tbtn" style="min-height:42px;margin:2px" onclick="wmAutoTeam(6)">'+
+      L("自動組隊6人","Tim otomatis 6")+"</button>"+
+      '<button class="tbtn" style="min-height:42px;margin:2px" onclick="wmAutoTeam(12)">'+
+      L("全村精銳12人","12 warga terkuat")+"</button>"+
+      '<button class="tbtn" style="min-height:42px;margin:2px" onclick="wmClearTeam()">'+
+      L("清空","Kosongkan")+"</button></p>"+
+      (resting.length?"<p style='margin:3px 0'><small>🩹 "+
+        L("帶傷休養中・暫停工作（養好自動復工）：",
+          "Terluka istirahat・berhenti kerja sementara: ")+
+        resting.map(r=>r.name+"（"+r.job+"・HP"+Math.round(r.hp)+"/"+r.maxhp+
+          "・"+L("剩","sisa ")+Math.max(0,Math.round((r.restLeft||0)*10)/10)+
+          L("日"," hari")+"）").join("、")+
+        "</small></p>":"")+
+      (stationed.length?"<p style='margin:3px 0'><small>🏘️ "+
+        L("駐守／新居民（留守外村治理）：",
+          "Menjaga desa luar sebagai warga baru: ")+
+        stationed.map(r=>r.name+"@"+cityName(r.garrisonCity)+
+          "（"+ownerName(ownerOf(r.garrisonCity))+"）").join("、")+
+        "</small></p>":"")+
+      citiesOf("player").filter(id=>id!=="capital"&&
+        residents.some(r=>r.garrisonCity===id)).map(id=>
+        '<button class="tbtn" style="min-height:42px;margin:2px" onclick="wmRecall(\''+id+'\')">↩️ '+
+        L("召回"+cityName(id)+"駐守村民","Panggil pulang warga "+cityName(id))+"</button>").join("");
+    const dispatchBtns=picker+
+      '<button class="pbtn" style="width:auto;min-height:46px;margin:2px;padding:6px 16px" onclick="wmDispatchPlayer()">'+
+      L("🚩 村民出征（"+team.length+"人・戰力"+teamPower(team)+"）",
+        "🚩 Warga berangkat ("+team.length+" orang・kekuatan "+teamPower(team)+")")+"</button>"+
+      '<button class="tbtn" style="min-height:42px;margin:2px" onclick="wmSwapSel()">⇄ '+
+      L("交換起點目標","Tukar awal target")+"</button>"+
+      '<button class="tbtn" style="min-height:42px;margin:2px" onclick="wmRecruit()">🍲 '+
+      L("全村休養訓練（300金+10食物）","Istirahat latihan warga (300 emas+10 makanan)")+"</button>";
+    const armies=w.armies.length?w.armies.map(a=>{
+      const canIntercept=a.owner!=="player"&&a.kind==="invade"&&
+        (ownerOf(a.to)==="player"||allied("player",ownerOf(a.to)));
+      const incoming=a.owner!=="player"&&a.kind==="invade"&&
+        ownerOf(a.to)==="player";
+      const kindTxt=a.kind==="invade"?L("出征攻村","menyerang desa"):
+        a.kind==="reinforce"?L("援村行軍","bala bantuan mars"):
+        a.kind==="intercept"?L("截擊行軍","pencegat mars"):
+        L("帶傷返村休養","pulang terluka istirahat");
+      return "<p style='margin:3px 0"+(incoming?
+        ";background:#ffe3e0;border:2px solid #e0483e;border-radius:10px;padding:4px 6px":"")+
+        "'><small>"+
+        (incoming?"⚠️<b>"+L("來犯預警","Peringatan serangan")+"</b> ":"")+
+        (a.kind==="invade"?"⚔️":a.kind==="reinforce"?"🛡️":a.kind==="intercept"?"🎯":"↩️")+
+        kindTxt+"・"+
+        " <b>"+ownerName(a.owner)+"</b> "+a.troops+L("人"," orang")+
+        (a.villagers&&a.villagers.length?"（"+a.villagers.join("、")+"）":"")+"："+
+        cityName(a.path[a.seg])+" → "+cityName(a.to)+"・"+L("仲有","sisa")+" "+armyEta(a)+L("日"," hari")+
+        "・🌾"+Math.max(0,Math.round(a.grain))+"・💪"+L("士氣","moral")+Math.round(a.morale)+
+        (a.state==="wait"?"・🎯"+L("埋伏等候中","menyergap menunggu"):"")+
+        (canIntercept?' <button class="tbtn" style="min-height:38px" onclick="wmIntercept('+a.id+')">🎯 '+
+          L("派軍截擊","Kirim pencegat")+"</button>":"")+
+        "</small></p>";
+    }).join(""):"<p style='margin:3px 0'><small>"+L("而家冇村民隊行軍中。天下太平得嚟有啲悶，勢力發展緊，隨時會宣戰派村民出征。",
+      "Tidak ada tim warga mars sekarang. Faksi sedang berkembang, bisa menyatakan perang kapan saja.")+"</small></p>";
+    const d=ensureR30();
+    const diplomacy=R30_FACTIONS.map(def=>{
+      const f=d.factions[def.id];
+      if(!f.alive)return "<p style='margin:3px 0'><small>"+def.icon+" <b>"+ownerName(def.id)+"</b> 💀 "+
+        L("已滅亡","sudah binasa")+"</small></p>";
+      const rel=Math.round(f.relPlayer);
+      const state=atWar("player",def.id)?"⚔️"+L("交戰","berperang"):
+        f.allied?"🤝"+L("同盟","sekutu"):rel>=30?L("友善","ramah"):rel<=-30?L("敵視","memusuhi"):L("普通","biasa");
+      return "<p style='margin:3px 0'><small>"+def.icon+" <b>"+ownerName(def.id)+"</b>・"+
+        L("村莊","desa")+" "+citiesOf(def.id).length+
+        "・⚔️"+L("勢力戰力","kekuatan faksi")+" "+factionPower(def.id)+
+        "・🧑"+L("冒險者平均","petualang rata-rata")+" Lv."+
+        Math.round(factionAdvAvg(def.id)*10)/10+
+        "・"+L("關係","hubungan")+" "+rel+"・"+state+" "+
+        '<button class="tbtn" style="min-height:38px;margin:1px" onclick="wmDiplomacy(\''+def.id+'\',\'gift\')">🎁'+L("送禮200","Hadiah 200")+"</button>"+
+        '<button class="tbtn" style="min-height:38px;margin:1px" onclick="wmDiplomacy(\''+def.id+'\',\'ally\')">🤝'+L("結盟","Bersekutu")+"</button>"+
+        (atWar("player",def.id)?
+          '<button class="tbtn" style="min-height:38px;margin:1px" onclick="wmDiplomacy(\''+def.id+'\',\'peace\')">🕊️'+L("求和350","Damai 350")+"</button>":
+          '<button class="tbtn" style="min-height:38px;margin:1px" onclick="wmDiplomacy(\''+def.id+'\',\'declare\')">⚔️'+L("宣戰","Nyatakan perang")+"</button>")+
+        "</small></p>";
+    }).join("");
+    const logs=w.log.slice(0,6).map(x=>"<p style='margin:2px 0'><small>"+escW(x.msg)+"</small></p>").join("");
+    const reports=(w.reports||[]).slice(0,6).map(x=>
+      "<p style='margin:2px 0'><small>"+escW(x.msg)+"</small></p>").join("");
+    const permLine=w.trial?L("🛠️ GM試玩：全部權限已開。","🛠️ Uji GM: semua izin terbuka."):
+      L("而家「"+tierNameW(t)+"・"+r33Title()+"」：送禮招募要鎮子／村鎮、援村隊截擊要地區、結盟攻中立要領地、宣戰攻村要公國。地圖全開任睇，權限逐步開。",
+        "Sekarang “"+tierNameW(t)+"”: hadiah/rekrut desa kecil, bala bantuan/cegat wilayah, sekutu/netral tanah kekuasaan, perang kadipaten. Peta terbuka penuh, izin bertahap.");
+    const villageList=WM_CITIES.map(c=>{
+      const st=cityState(c.id),col=WM_OWNERS[st.owner];
+      const mark=w.selFrom===c.id?"🟢":w.selTo===c.id?"🔴":"";
+      return '<button class="tbtn" style="min-height:44px;margin:2px;padding:5px 8px;'+
+        'border-left:8px solid '+col.color+'" onclick="wmTapCity(\''+c.id+'\')">'+
+        mark+c.icon+" "+cityName(c.id)+
+        "<small>・"+ownerName(st.owner)+"・★"+st.lvl+"・Lv."+
+        Math.round(cityAdvAvg(c.id))+"・⚔"+cityDefense(c.id)+
+        (st.raid?"・🚨":"")+"</small></button>";
+    }).join("");
+    return "<h3 style='margin:2px 0 2px'>🏘️ "+L("天下村莊（撳名飛去睇真村）","Desa Dunia (ketuk nama untuk terbang)")+"</h3>"+
+      "<p style='margin:2px 0'><small>"+
+      L("每條村都係大地圖上 40×32 格真村莊，建築村民同本村一樣大，村與村隔荒野河流山脈泥路。每條村嘅冒險者都會出村打周邊怪升級換裝備，受傷返村休息，怪物會攻村；人口、糧食、冒險者等級、建築條件滿足先發展升星，夠強先組村民沿泥路侵略相若鄰村，弱村唔亂打。撳村名飛過去睇打怪發展，揀做起點或者目標。",
+        "Setiap desa 40×32 petak di peta besar. Petualang tiap desa keluar berburu monster, naik level, ganti perlengkapan, pulang istirahat saat terluka; monster menyerang desa. Syarat populasi, makanan, level petualang, bangunan harus terpenuhi untuk berkembang naik bintang; cukup kuat baru menyerang tetangga seimbang, desa lemah tidak menyerang sembarangan.")+
+      "</small></p><p style='margin:2px 0'>"+villageList+"</p>"+
+      "<p style='margin:4px 0'><small>"+permLine+"</small></p>"+
+      sel+route+
+      "<p style='margin:4px 0'>"+dispatchBtns+"</p>"+
+      "<h3 style='margin:8px 0 2px'>🚩 "+L("行軍中村民隊","Tim Warga Sedang Mars")+"</h3>"+armies+
+      "<h3 style='margin:8px 0 2px'>🤝 "+L("勢力外交","Diplomasi Faksi")+"</h3>"+diplomacy+
+      "<h3 style='margin:8px 0 2px'>📜 "+L("戰報（傷亡・留守・返村）",
+        "Laporan perang (korban・menjaga・pulang)")+"</h3>"+
+      (reports||"<p><small>"+L("未有戰報：打完一仗，傷亡、留守駐守同帶傷返村名單會記喺度。",
+        "Belum ada laporan perang.")+"</small></p>")+
+      "<h3 style='margin:8px 0 2px'>📜 "+L("天下大事","Peristiwa Dunia")+"</h3>"+
+      (logs||"<p><small>"+L("暫時平靜。","Sementara tenang.")+"</small></p>");
+  }
+  function refreshWmPanels(){
+    if(!wmOpen)return;
+    const sheet=document.getElementById("wmSheet");
+    const keep=sheet?sheet.scrollTop:0;
+    const el=document.getElementById("wmPanels");
+    if(el)el.innerHTML=wmPanelsHtml();
+    const head=document.getElementById("wmHead");
+    if(head)head.innerHTML=wmHeadHtml();
+    if(sheet)sheet.scrollTop=keep;
+  }
+  function wmHeadHtml(){
+    const w=wmEnsure();
+    return L("我方村莊","Desa kita")+" <b>"+citiesOf("player").length+"</b>・"+
+      L("可出征村民","warga siap berangkat")+" <b>"+playerPool()+L("人"," orang")+"</b>・"+
+      L("食物","makanan")+" <b>"+Math.floor(S.foodStock)+"</b>・🪙<b>"+Math.floor(S.gold)+"</b>・"+
+      L("攻陷","merebut")+" "+w.stats.captured+"・"+L("守村","bertahan")+" "+w.stats.defended+
+      "・"+L("截擊成功","cegatan berhasil")+" "+w.stats.intercepts;
+  }
+  /* ---------- 操作面板：撳村莊出側邊面板，主地圖照拖照睇 ---------- */
+  let wmOpen=false,wmPanelTimer=0;
+  let flyAnim=0;
+  function flyCamTo(wx,wy,targetScale){
+    cancelAnimationFrame(flyAnim);
+    const startX=cam.x,startY=cam.y,startZoom=cam.zoom;
+    const endZoom=clamp(targetScale/coverScale(),zoomMin(),4.2);
+    const endScale=coverScale()*endZoom;
+    const endX=wx-CW/endScale/2,endY=wy-CH/endScale/2;
+    const t0=performance.now(),dur=620;
+    const step=t=>{
+      const k=clamp((t-t0)/dur,0,1),e=1-Math.pow(1-k,3);
+      cam.zoom=cam.targetZoom=startZoom+(endZoom-startZoom)*e;
+      cam.x=startX+(endX-startX)*e;
+      cam.y=startY+(endY-startY)*e;
+      clampCam();
+      if(k<1)flyAnim=requestAnimationFrame(step);
+    };
+    flyAnim=requestAnimationFrame(step);
+  }
+  function flyToCity(id){
+    const p=mainPos(id);
+    flyCamTo(p.x,p.y,CW<CH?.92:1.02);
+  }
+  function flyOverview(){
+    flyCamTo(WW/2,WH/2,coverScale()*zoomMin());
+  }
+  function ensureSheet(){
+    let sheet=document.getElementById("wmSheet");
+    if(sheet)return sheet;
+    const style=document.createElement("style");
+    style.textContent=
+      "#wmSheet{position:absolute;right:8px;top:8px;bottom:8px;z-index:15;"+
+      "width:min(348px,88vw);overflow-y:auto;-webkit-overflow-scrolling:touch;"+
+      "background:linear-gradient(#fffdf4,#fff0d2);border:3px solid #f0b95e;"+
+      "border-radius:20px;box-shadow:0 8px 28px rgba(90,50,10,.35);"+
+      "padding:12px 14px calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));"+
+      "color:#4a3520;display:none}"+
+      "#wmSheet.open{display:block}"+
+      "#wmSheet h2{margin:2px 44px 4px 0;font-size:19px}"+
+      "#wmSheet .wmClose{position:absolute;right:8px;top:8px;width:40px;height:40px;"+
+      "border-radius:999px;border:3px solid #ffb7d1;background:#fff0f6;"+
+      "color:#a12c58;font-weight:900;font-size:17px}"+
+      "@media (orientation:landscape) and (max-height:500px){"+
+      "#wmSheet{width:min(318px,46vw);top:6px;bottom:6px;right:6px;padding:9px 11px}"+
+      "#wmSheet h2{font-size:16.5px}}";
+    document.head.appendChild(style);
+    sheet=document.createElement("div");
+    sheet.id="wmSheet";
+    sheet.setAttribute("role","dialog");
+    sheet.setAttribute("aria-label",L("天下操作面板","Panel aksi dunia"));
+    const wrap=document.getElementById("wrap");
+    if(wrap)wrap.appendChild(sheet);
+    return sheet;
+  }
+  function openWorldMap(focusId,opts){
+    opts=opts||{};
+    wmEnsure();syncTerritory();
+    if(S.region!=="home"&&typeof travelTo==="function")travelTo("home");
+    if(modalOpen){
+      closeModal();
+      if(modalOpen)return; /* 市政牌未揀，唔好搶 */
+    }
+    const sheet=ensureSheet();
+    const legend=Object.keys(WM_OWNERS).map(id=>
+      '<span style="display:inline-block;margin:2px 4px 2px 0;padding:2px 9px;border-radius:999px;color:#fff;font-weight:900;font-size:12.5px;background:'+
+      WM_OWNERS[id].color+'">'+WM_OWNERS[id].icon+" "+ownerName(id)+
+      (id==="neutral"?"":" "+citiesOf(id).length)+"</span>").join("");
+    sheet.innerHTML=
+      '<button class="wmClose" type="button" aria-label="'+
+      L("關閉天下面板","Tutup panel dunia")+'" onclick="wmClose()">✕</button>'+
+      "<h2>🏘️ "+L("天下大勢・開放世界","Situasi Dunia・Dunia Terbuka")+"</h2>"+
+      "<p id='wmHead' style='margin:2px 0'>"+wmHeadHtml()+"</p>"+
+      "<p style='margin:2px 0'><small>"+
+      L("主地圖就係一張 560×320 格嘅天下大地圖：無迷霧，拖動經過荒野河流山脈去別村，見到同本村一樣大嘅建築、圍欄、農田同村民生活工作巡邏，仲見到各村冒險者出村打怪升級、受傷返村、怪物攻村同建設發展。條件滿足先升星擴建，夠強先侵略。撳村莊揀起點目標，再揀村民放低工作組隊出征，沿泥路行幾日入境攻擊對方民眾同守村村民。面板開住都拖得地圖，拉遠睇全圖天下同各村星級等級戰力。",
+        "Peta utama adalah dunia 560×320: tanpa kabut, geser ke desa lain melihat bangunan, warga, petualang berburu naik level, pulang terluka, monster menyerang, pembangunan. Syarat terpenuhi baru naik bintang; cukup kuat baru menginvasi. Ketuk desa memilih awal dan target, tim warga mars menyusuri jalan.")+
+      "</small></p>"+
+      "<p style='margin:2px 0'>"+legend+"</p>"+
+      "<p style='margin:4px 0'>"+
+      '<button class="tbtn" style="min-height:42px;margin:2px" onclick="wmFit()">🗺️ '+
+      L("全圖天下","Seluruh dunia")+"</button>"+
+      '<button class="tbtn" style="min-height:42px;margin:2px" onclick="wmFlySel()">🏘️ '+
+      L("飛去睇目標村","Terbang ke desa target")+"</button>"+
+      '<button class="tbtn" style="min-height:42px;margin:2px" onclick="wmFlyCapital()">🌸 '+
+      L("返本村","Ke desa kita")+"</button></p>"+
+      '<div id="wmPanels">'+wmPanelsHtml()+"</div>";
+    sheet.classList.add("open");
+    wmOpen=true;
+    clearInterval(wmPanelTimer);
+    wmPanelTimer=setInterval(refreshWmPanels,2600);
+    if(opts.fly!==false){
+      if(focusId&&cityDef(focusId))flyToCity(focusId);
+      else flyOverview();
+    }
+    try{sfx.card();}catch(e){}
+  }
+  window.openWorldMap=openWorldMap;
+  function wmCleanup(){
+    wmOpen=false;clearInterval(wmPanelTimer);
+    const sheet=document.getElementById("wmSheet");
+    if(sheet)sheet.classList.remove("open");
+  }
+  window.wmClose=()=>{wmCleanup();try{sfx.pop();}catch(e){}};
+  /* 開其他彈窗先收埋天下面板，唔好疊住 */
+  const _wmShowModal=showModal;
+  showModal=function(html){
+    if(wmOpen)wmCleanup();
+    _wmShowModal(html);
+  };
+  window.showModal=showModal;
+  const _wmCloseModal=closeModal;
+  closeModal=function(){
+    if(wmOpen&&!modalOpen)wmCleanup();
+    _wmCloseModal();
+  };
+  window.closeModal=closeModal;
+  window.wmZoom=f=>{
+    const s=viewScale();
+    flyCamTo(cam.x+CW/s/2,cam.y+CH/s/2,s*f);
+  };
+  window.wmFit=()=>{flyOverview();
+    toast(L("🗺️ 全圖天下：拖動去別村，撳村莊出操作。",
+      "🗺️ Seluruh dunia: geser ke desa lain, ketuk desa untuk aksi."),4200);};
+  window.wmFlySel=()=>{
+    const w=wmEnsure(),id=w.selTo||w.selFrom||"capital";
+    flyToCity(id);
+    toast("🏘️ "+L("飛到"+cityName(id)+"：建築、居民、守村村民同建設進度都喺主地圖睇到，拖動繼續逛別村。",
+      "Terbang ke "+cityName(id)+": bangunan, warga, penjaga desa, pembangunan terlihat di peta utama."),4600);
+  };
+  window.wmFlyCapital=()=>flyToCity("capital");
+  window.wmTapCity=id=>{
+    wmSelectCity(id);
+    flyToCity(id);
+    wmCleanup(); /* 收埋面板，成個畫面睇真村莊 */
+    const st=cityState(id),dev=DEV_KINDS.find(k=>k.id===st.dev.kind);
+    const w=wmEnsure();
+    const role=w.selFrom===id?L("行軍起點","awal mars"):L("行軍目標","target mars");
+    toast(cityDef(id).icon+" "+L(cityName(id)+"（"+ownerName(st.owner)+"）★"+st.lvl+
+      "・冒險者Lv."+Math.round(cityAdvAvg(id)*10)/10+"・戰力"+cityDefense(id)+
+      "・守村村民 "+st.garrison+"・人口 "+st.pop+"・糧食"+Math.floor(st.food)+"・"+dev.zh+" "+
+      Math.round(st.dev.progress*100)+"%・已揀做"+role+"，拖動逛村，撳「🏘️ 天下」出征或者外交。",
+      cityName(id)+" ("+ownerName(st.owner)+")・penjaga desa "+st.garrison+
+      "・populasi "+st.pop+"・dipilih sebagai "+role+"."),6200);
+    try{sfx.pop();}catch(e){}
+  };
+  /* 出征／駐守／休息村民唔返工：跳過工作 AI，位置由天下系統同步 */
+  const _wmUpdateResident=updateResident;
+  updateResident=function(r,dt){
+    if(r.expedition||r.garrisonCity||(r.restLeft>0)){
+      if(r.sayT>0)r.sayT-=dt;
+      if(r.moodT>0)r.moodT-=dt;
+      r.flash=Math.max(0,(r.flash||0)-dt);
+      r.hunger=clamp((r.hunger||60)-dt*.18,0,100);
+      if(r.restLeft>0||r.garrisonCity){
+        r.hp=clamp(r.hp+dt*.9,1,r.maxhp);
+        r.energy=clamp((r.energy||50)+dt*1.4,0,100);
+      }
+      return;
+    }
+    _wmUpdateResident(r,dt);
+  };
+  window.updateResident=updateResident;
+  /* 撳主地圖村莊／行軍村民隊出操作；本村撳名牌，唔搶村民建築點擊 */
+  const _wmHandleTap=handleTap;
+  handleTap=function(wx,wy){
+    try{
+      if(S.started&&S.region==="home"&&!modalOpen){
+        const w=wmEnsure();
+        const army=w.armies.find(a=>{
+          const p=armyMainPos(a);
+          return Math.hypot(p.x-wx,p.y-30-wy)<62;
+        });
+        if(army){
+          w.selTo=army.to;
+          openWorldMap(null,{fly:false});
+          toast((army.kind==="invade"?"⚔️":"🚩")+" "+
+            L(ownerName(army.owner)+"村民隊 "+army.troops+" 人"+
+              (army.villagers?"（"+army.villagers.join("、")+"）":"")+
+              "行軍去"+cityName(army.to)+
+              "，仲有 "+armyEta(army)+" 日，糧草 "+Math.max(0,Math.round(army.grain))+"。",
+              ownerName(army.owner)+" "+army.troops+" tim warga mars ke "+
+              cityName(army.to)+", sisa "+armyEta(army)+" hari."),5600);
+          try{sfx.pop();}catch(e){}
+          return;
+        }
+        let best=null,bestD=1e9;
+        WM_CITIES.forEach(c=>{
+          if(c.id==="capital")return; /* 本村唔搶村民建築點擊；面板起點預設本村 */
+          const r=villRect(c.id);
+          if(wx>=r.x0*TILE&&wx<r.x1*TILE&&wy>=r.y0*TILE&&wy<r.y1*TILE){
+            const p=mainPos(c.id);
+            const d=Math.hypot(p.x-wx,p.y-wy);
+            if(d<bestD){bestD=d;best=c;}
+          }
+        });
+        if(best){
+          wmSelectCity(best.id);
+          openWorldMap(null,{fly:false});
+          const s=cityState(best.id),dev=DEV_KINDS.find(k=>k.id===s.dev.kind);
+          const role=w.selFrom===best.id?L("行軍起點","awal mars"):
+            L("行軍目標","target mars");
+          toast(best.icon+" "+L(cityName(best.id)+"（"+ownerName(s.owner)+"）★"+s.lvl+
+            "・冒險者Lv."+Math.round(cityAdvAvg(best.id)*10)/10+"・戰力"+cityDefense(best.id)+
+            "・守村村民 "+s.garrison+"・人口 "+s.pop+"・糧食"+Math.floor(s.food)+"・"+dev.zh+" "+
+            Math.round(s.dev.progress*100)+"%・已揀做"+role+"，喺面板出兵或者外交。",
+            cityName(best.id)+" ("+ownerName(s.owner)+")・penjaga desa "+s.garrison+
+            "・populasi "+s.pop+"・dipilih sebagai "+role+"."),5600);
+          try{sfx.pop();}catch(e){}
+          return;
+        }
+      }
+    }catch(e){}
+    _wmHandleTap(wx,wy);
+  };
+  window.handleTap=handleTap;
+  /* ---------- 右上天下掣（無迷霧，開局就睇得） ---------- */
+  function updateWmButton(){
+    const b=document.getElementById("btnWorldMap");
+    if(!b)return;
+    const incoming=wmEnsure().armies.some(a=>a.kind==="invade"&&a.owner!=="player"&&ownerOf(a.to)==="player");
+    b.textContent=incoming?L("⚠️ 天下","⚠️ Dunia"):L("🏘️ 天下","🏘️ Dunia");
+    b.style.background=incoming?
+      "linear-gradient(#ff9e57,#e0483e)":"linear-gradient(#ffb03a,#e07b2a)";
+  }
+  (function wmButton(){
+    const style=document.createElement("style");
+    style.textContent=
+      "#btnWorldMap{position:absolute;right:8px;top:136px;z-index:13;min-width:52px;min-height:44px;"+
+      "border-radius:999px;border:3px solid #ffffff;background:linear-gradient(#ffb03a,#e07b2a);"+
+      "color:#ffffff;font-weight:900;font-size:13px;box-shadow:0 3px 0 rgba(150,80,20,.75);padding:4px 10px}"+
+      "@media (orientation:landscape) and (max-height:500px){#btnWorldMap{top:86px;right:6px;min-height:40px;font-size:12px}}"+
+      "body.portrait #btnWorldMap{top:136px}";
+    document.head.appendChild(style);
+    const b=document.createElement("button");
+    b.id="btnWorldMap";b.type="button";
+    b.textContent=L("🏘️ 天下","🏘️ Dunia");
+    b.setAttribute("aria-label",L("天下大勢：主地圖睇別村同行軍","Situasi dunia di peta utama"));
+    b.addEventListener("click",()=>{if(wmOpen)wmClose();else openWorldMap();});
+    const wrap=document.getElementById("wrap");
+    if(wrap)wrap.appendChild(b);
+    const _wmRefresh=refreshStaticUI;
+    refreshStaticUI=function(){
+      _wmRefresh();updateWmButton();
+    };
+    window.refreshStaticUI=refreshStaticUI;
+  })();
+  /* 說明頁補天下玩法 */
+  const _wmOpenHelp=openHelp;
+  openHelp=function(){
+    _wmOpenHelp();
+    const box=document.getElementById("modalBox");
+    if(!box||box.querySelector("#wmHelp"))return;
+    const d=document.createElement("div");
+    d.id="wmHelp";
+    d.innerHTML="<h3>"+L("🏘️ 天下大勢・開放世界","🏘️ Situasi Dunia・Dunia Terbuka")+"</h3><p>"+
+      L("主地圖本身就係天下：無迷霧，拖動去別村，見到建築、居民、守村村民、建設進行中，仲有各村冒險者出村打周邊怪升級換裝備、受傷返村休息、怪物攻村迎戰。人口、糧食、冒險者等級、建築條件滿足先發展升星擴建；夠強、糧草同人手足先組村民沿泥路侵略相若鄰村，弱村唔亂侵略，打等級太低嘅村戰利品亦少。勢力會發展、結盟、宣戰，版圖會變色。玩家侵略係村民出征：揀村民放低工作組隊，沿村路行幾日入境攻擊對方民眾同守村村民，途中可以截擊同派援村隊。操作權限跟進化階梯逐步開。",
+        "Peta utama adalah dunia: tanpa kabut, geser ke desa lain melihat petualang berburu naik level, ganti perlengkapan, pulang terluka, monster menyerang desa. Syarat populasi, makanan, level petualang, bangunan terpenuhi baru berkembang naik bintang; cukup kuat baru menginvasi tetangga seimbang, desa lemah tidak menyerang sembarangan. Tim warga mars menyusuri jalan, bisa dicegat dan dibantu.")+
+      "</p>";
+    const btn=document.createElement("button");
+    btn.className="pbtn";btn.textContent=L("🏘️ 主地圖睇天下","🏘️ Lihat dunia di peta utama");
+    btn.addEventListener("click",openWorldMap);
+    d.appendChild(btn);
+    box.appendChild(d);
+  };
+  window.openHelp=openHelp;
+  /* ---------- 時間推進：行軍連續行，睇地圖嗰陣都行 ---------- */
+  setInterval(()=>{
+    try{
+      if(!S.started||S.paused)return;
+      if(modalOpen&&!wmOpen)return;
+      stepArmies(.22*(S.speed||.5)/5.2);
+    }catch(e){}
+  },220);
+  const _wmUpdateTime=updateTime;
+  updateTime=function(dt){
+    const before=absDayW();
+    _wmUpdateTime(dt);
+    if(absDayW()!==before){
+      try{wmDaily();}catch(e){}
+    }
+  };
+  window.updateTime=updateTime;
+  /* 玩家村莊計入進化階梯領地 */
+  if(typeof r33Metrics==="function"){
+    const _wmR33Metrics=r33Metrics;
+    r33Metrics=function(){
+      const m=_wmR33Metrics();
+      m.terr+=Math.max(0,citiesOf("player").length-1);
+      return m;
+    };
+    window.r33Metrics=r33Metrics;
+  }
+  /* 開局提示一次 */
+  let wmAnnounced=false;
+  setInterval(()=>{
+    try{
+      if(wmAnnounced||!S.started||modalOpen)return;
+      wmAnnounced=true;
+      toast(L("🏘️ 主地圖就係天下大地圖：無迷霧，拖過荒野河流去別村睇真建築、村民生活、冒險者打怪升級同怪物攻村。條件滿足先發展侵略，撳村莊出操作。",
+        "🏘️ Peta utama adalah dunia: tanpa kabut, geser ke desa lain melihat bangunan, warga, petualang berburu naik level, monster menyerang. Syarat terpenuhi baru berkembang dan menginvasi."),6200);
+      log(L("🏘️ 天下大勢展開：21 村冒險者出村打怪升級換裝備，怪物會攻村；人口糧食等級建築條件滿足先發展升星，夠強先組村民沿泥路侵略鄰村。拖動主地圖去別村睇，撳村莊出操作。",
+        "🏘️ Situasi dunia: petualang 21 desa berburu naik level, monster menyerang desa; syarat populasi, makanan, level, bangunan terpenuhi baru berkembang, cukup kuat baru menginvasi tetangga."));
+    }catch(e){}
+  },1800);
+  /* ---------- GM 試玩 ---------- */
+  function wmGmResult(zh,idn){
+    toast("🛠️ "+L(zh,idn),5600);
+    log("🛠️ GM："+L(zh,idn));
+    if(window.openGM)window.openGM();
+  }
+  window.wmGm=function(act){
+    const w=wmEnsure(),d=ensureR30();
+    try{
+      if(act==="trial"){
+        w.trial=!w.trial;
+        wmGmResult(w.trial?"天下試玩權限全開：宣戰攻村結盟截擊全部即刻用得，地圖照樣無迷霧。":"天下試玩權限關閉，操作權限跟返進化階梯。",
+          w.trial?"Izin uji dunia dibuka semua.":"Izin uji dunia ditutup, kembali mengikuti evolusi.");
+      }else if(act==="open"){
+        w.trial=true;openWorldMap();
+      }else if(act==="invadeMe"){
+        w.trial=true;
+        const f=d.factions.heifeng;
+        f.alive=true;f.allied=false;f.army=Math.max(f.army,70);
+        d.wars[r30RelKey("player","heifeng")]=absDayW();
+        f.relPlayer=-70;
+        const from=citiesOf("heifeng")[0]||"heifeng";
+        /* GM 試玩都要守侵略底層閘：將出征村補到真係滿足條件先派，
+           唔開後門繞過 invadeReady／冷卻 */
+        const gs=cityState(from);
+        Object.assign(gs,{lvl:Math.max(gs.lvl,2),pop:Math.max(gs.pop,110),
+          barracks:Math.max(gs.barracks,2),wall:Math.max(gs.wall,1),
+          gold:Math.max(gs.gold,220),raid:null,invadeCool:0});
+        gs.adv.forEach(a=>{a.level=Math.max(a.level,9);a.hp=advMaxHp(a);});
+        gs.garrison=Math.max(gs.garrison,48);
+        gs.food=Math.max(gs.food,120);
+        const res=dispatchArmy("heifeng",from,"capital",36,"invade");
+        if(res.ok){openWorldMap();
+          toast("⚠️ "+L("黑風寨36兵由"+cityName(from)+"行軍攻本村，約 "+res.days+" 日到。地圖睇住佢哋行，撳截擊或者派援村隊。",
+            "36 tim warga Angin Hitam mars dari "+cityName(from)+" menyerang desa kita, sekitar "+res.days+" hari."),7000);
+        }else wmGmResult("敵方村民隊行軍失敗："+res.msg,"Mars musuh gagal: "+res.msg);
+      }else if(act==="aiWar"){
+        w.trial=true;
+        const a="heifeng",b="wanbao";
+        d.wars[r30RelKey(a,b)]=absDayW();
+        d.factions[a].army=Math.max(d.factions[a].army,60);
+        const from=citiesOf(a)[0],to=citiesOf(b).sort((x,y)=>cityDefense(x)-cityDefense(y))[0];
+        const gs2=cityState(from);
+        Object.assign(gs2,{lvl:Math.max(gs2.lvl,2),pop:Math.max(gs2.pop,110),
+          barracks:Math.max(gs2.barracks,2),wall:Math.max(gs2.wall,1),
+          gold:Math.max(gs2.gold,220),raid:null,invadeCool:0});
+        gs2.adv.forEach(x=>{x.level=Math.max(x.level,9);x.hp=advMaxHp(x);});
+        gs2.garrison=Math.max(gs2.garrison,44);
+        gs2.food=Math.max(gs2.food,120);
+        const res=dispatchArmy(a,from,to,30,"invade");
+        if(res.ok){openWorldMap();
+          toast("⚔️ "+L("黑風寨行軍攻萬寶商會"+cityName(to)+"，約 "+res.days+" 日到，拖地圖去睇攻村。",
+            "Angin Hitam mars menyerang "+cityName(to)+" Wanbao, sekitar "+res.days+" hari."),6500);
+        }else wmGmResult("勢力互攻行軍失敗："+res.msg,"Mars antar faksi gagal: "+res.msg);
+      }else if(act==="troops"){
+        residents.forEach(r=>{
+          if((r.region||"home")==="home"&&!r.expedition){
+            r.hp=r.maxhp;r.energy=100;r.hunger=100;r.restLeft=0;
+          }});
+        S.foodStock+=60;
+        w.teamTouched=true;
+        w.team=availableVillagers("capital").slice(0,8).map(r=>r.name);
+        wmGmResult("全村休養回滿＋食物60，已組村民出征隊8人："+w.team.join("、")+"，撳主地圖村莊出征。",
+          "Semua warga pulih + 60 makanan, tim 8 warga siap: "+w.team.join(", ")+".");
+      }else if(act==="ff3"){
+        for(let i=0;i<30;i++)stepArmies(.1);
+        wmDaily();
+        wmGmResult("天下快進3日：行軍、建設、勢力發展同外交已結算，拖主地圖睇版圖同村民隊位置。",
+          "Dunia maju 3 hari: mars, pembangunan, perkembangan faksi selesai.");
+      }else if(act==="capture"){
+        w.trial=true;
+        const target=WM_CITIES.filter(c=>ownerOf(c.id)==="neutral")
+          .sort((a,b)=>cityDefense(a.id)-cityDefense(b.id))[0];
+        if(target){
+          w.selFrom="capital";w.selTo=target.id;w.pct=100;
+          residents.forEach(r=>{if((r.region||"home")==="home"&&!r.expedition){
+            r.hp=r.maxhp;r.energy=100;r.restLeft=0;}});
+          S.foodStock+=50;w.teamTouched=true;
+          w.team=availableVillagers("capital").slice(0,8).map(r=>r.name);
+          openWorldMap(target.id);
+          toast("🏘️ "+L("已揀目標"+cityName(target.id)+"同100%人手，撳「出兵行軍」睇村民隊沿路攻村。",
+            "Target "+cityName(target.id)+" dan 100% tim warga dipilih, ketuk kirim tim warga mars."),6500);
+        }else wmGmResult("冇中立村莊可攻。","Tidak ada desa netral.");
+      }else if(act==="huntFF"){
+        for(let i=0;i<160;i++)stepArmies(.05);
+        wmDaily();
+        const top=WM_CITIES.filter(c=>c.id!=="capital")
+          .sort((a,b)=>cityAdvAvg(b.id)-cityAdvAvg(a.id))[0];
+        wmGmResult("別村打怪快進：冒險者出村打怪升級換裝備、受傷返村、建設按條件進行。最強冒險者村係"+cityName(top.id)+
+          " 平均 Lv."+Math.round(cityAdvAvg(top.id)*10)/10+"，拖去別村睇打怪。",
+          "Berburu desa lain maju cepat: petualang naik level, ganti perlengkapan, pulang terluka. Terkuat "+cityName(top.id)+" Lv."+Math.round(cityAdvAvg(top.id)*10)/10+".");
+      }else if(act==="raidVillage"){
+        const target=(w.selTo&&w.selTo!=="capital")?w.selTo:"qingxi";
+        const st=cityState(target);
+        st.raid=null;st.mons=st.mons.filter(m=>!m.raid);st.nextRaid=0;
+        startRaid(cityDef(target),st);
+        openWorldMap(target);
+        toast("🚨 "+L("怪物攻"+cityName(target)+"！冒險者同守村村民喺村口迎戰，拖近睇打怪守村。",
+          "Monster menyerang "+cityName(target)+"! Petualang dan penjaga melawan di gerbang."),6500);
+      }else if(act==="growVillage"){
+        const target=(w.selTo&&w.selTo!=="capital")?w.selTo:"qingxi";
+        const st=cityState(target);
+        st.pop=Math.max(st.pop,120);st.food=Math.max(st.food,160);
+        st.gold=Math.max(st.gold,420);st.mat=Math.max(st.mat,24);
+        st.market=Math.max(st.market,2);st.barracks=Math.max(st.barracks,2);
+        st.wall=Math.max(st.wall,2);st.fields=Math.max(st.fields,2);
+        st.garrison=Math.max(st.garrison,38);
+        st.adv.forEach(a=>{gainXp(cityDef(target),st,a,320);a.hp=advMaxHp(a);tryGearUp(cityDef(target),st,a);});
+        st.invadeCool=0;
+        chooseNextDev(cityDef(target),st);st.dev.progress=.92;
+        openWorldMap(target);
+        toast("⭐ "+L(cityName(target)+"已滿足發展侵略條件：冒險者平均 Lv."+
+          Math.round(cityAdvAvg(target)*10)/10+"，建設即將完成，夠強會組村民出征鄰村。",
+          cityName(target)+" memenuhi syarat berkembang dan invasi: petualang Lv."+
+          Math.round(cityAdvAvg(target)*10)/10+"."),6500);
+      }else if(act==="peace"){
+        Object.keys(d.wars).forEach(k=>delete d.wars[k]);
+        w.armies.filter(a=>a.kind==="invade").slice().forEach(a=>sendHome(a,a.troops));
+        wmGmResult("天下停戰：所有戰爭結束，行軍出征村民隊撤返村莊。","Dunia damai: semua perang berakhir, tim warga penyerang mundur.");
+      }else if(act==="reset"){
+        S.worldMap=null;wmEnsure();syncTerritory();
+        wmGmResult("天下重置：村莊版圖、村民隊、建設返初始，勢力重新發展。","Dunia direset: desa, tim warga, pembangunan kembali awal.");
+      }
+    }catch(err){
+      toast("🛠️ GM天下出錯："+String(err&&err.message||err).slice(0,80),5200);
+    }
+  };
+  if(window.openGM){
+    const _wmOpenGM=openGM;
+    openGM=function(){
+      _wmOpenGM();
+      const box=document.getElementById("modalBox");
+      if(!box||box.querySelector("#wmGm"))return;
+      const w=wmEnsure();
+      const d=document.createElement("div");
+      d.id="wmGm";
+      const btn=(act,zh,idn)=>'<button class="pbtn" style="margin:0;min-height:44px;font-size:14px;padding:6px 4px" onclick="wmGm(\''+act+'\')">'+L(zh,idn)+"</button>";
+      d.innerHTML="<h3 style='margin:12px 0 2px'>🏘️ "+L("天下大勢試玩","Uji Situasi Dunia")+"</h3>"+
+        "<p style='background:#fff3df;border:2px solid #ffb03a;border-radius:12px;padding:7px 10px'>"+
+        L("主地圖就係天下，無迷霧拖動去別村，建築居民村民隊建設、冒險者打怪升級、怪物攻村都睇到，撳村出操作。條件滿足先發展侵略。試玩權限："+(w.trial?"全開":"跟進化階梯")+
+          "・我方村莊 "+citiesOf("player").length+"・可出征村民 "+playerPool()+"人"+
+          "・行軍中 "+w.armies.length+" 隊。侵略係行軍，唔瞬移。",
+          "Peta penuh tanpa kabut bisa digeser zoom. Izin uji: "+(w.trial?"terbuka semua":"mengikuti evolusi")+
+          "・desa kita "+citiesOf("player").length+"・warga siap "+playerPool()+
+          "・mars "+w.armies.length+" tim warga.")+"</p>"+
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(126px,1fr));gap:6px;margin:6px 0">'+
+        btn("open","🏘️ 主地圖睇天下","🏘️ Lihat dunia di peta utama")+
+        btn("trial",w.trial?"🔒 關試玩權限":"🔓 開試玩權限",w.trial?"🔒 Tutup izin uji":"🔓 Buka izin uji")+
+        btn("invadeMe","⚠️ 敵方村民隊行軍攻本村","⚠️ Musuh mars ke desa kita")+
+        btn("aiWar","⚔️ 勢力互攻行軍","⚔️ Faksi saling mars")+
+        btn("capture","🚩 揀中立村出兵","🚩 Pilih desa netral")+
+        btn("troops","🍲 全村休養+組隊8人","🍲 Pulihkan warga + tim 8")+
+        btn("ff3","⏩ 天下快進3日","⏩ Dunia maju 3 hari")+
+        btn("huntFF","👾 別村打怪升級快進","👾 Berburu desa lain maju")+
+        btn("raidVillage","🚨 怪物攻目標村","🚨 Monster serang desa target")+
+        btn("growVillage","⭐ 目標村滿足條件發展","⭐ Desa target penuhi syarat")+
+        btn("peace","🕊️ 天下停戰","🕊️ Dunia damai")+
+        btn("reset","↩️ 重置天下","↩️ Reset dunia")+
+        "</div>";
+      const firstHead=box.querySelector("h3");
+      if(firstHead)box.insertBefore(d,firstHead);else box.appendChild(d);
+    };
+    window.openGM=openGM;
+  }
+  /* ---------- 存讀檔：天下版圖行軍建設入存檔，舊檔自動初始化 ---------- */
+  const _wmSerialize=serialize;
+  serialize=function(){
+    wmEnsure();
+    const d=JSON.parse(_wmSerialize());
+    d.S.worldMap=JSON.parse(JSON.stringify(S.worldMap));
+    d.S.worldMap.villagerState={};
+    residents.forEach(r=>{
+      if(r.expedition||r.garrisonCity||(r.restLeft>0))
+        d.S.worldMap.villagerState[r.name]={
+          expedition:r.expedition||null,garrisonCity:r.garrisonCity||null,
+          restLeft:r.restLeft||0};
+    });
+    return JSON.stringify(d);
+  };
+  window.serialize=serialize;
+  const _wmDeserialize=deserialize;
+  deserialize=function(json){
+    let saved=null;
+    try{const d=JSON.parse(json);saved=(d.S&&d.S.worldMap)||null;}catch(e){}
+    _wmDeserialize(json);
+    S.worldMap=saved&&typeof saved==="object"?saved:null;
+    wmEnsure();syncTerritory();updateWmButton();
+    if(saved&&saved.villagerState){
+      Object.keys(saved.villagerState).forEach(name=>{
+        const r=residentByName(name),st=saved.villagerState[name];
+        if(!r||!st)return;
+        r.expedition=st.expedition;r.garrisonCity=st.garrisonCity;
+        r.restLeft=st.restLeft||0;r.act=null;r.path=null;r.targetMon=null;
+        r.state=r.expedition?"go":"idle";
+      });
+      syncVillagerPositions(performance.now());
+    }
+    if(saved)log(L("🏘️ 天下版圖已還原：我方村莊 "+citiesOf("player").length+" 座，行軍中 "+wmEnsure().armies.length+" 隊。",
+      "🏘️ Peta dunia dipulihkan: desa kita "+citiesOf("player").length+", tim warga mars "+wmEnsure().armies.length+"."));
+  };
+  window.deserialize=deserialize;
+  wmEnsure();syncTerritory();updateWmButton();
+  window.__avWorld={
+    open:openWorldMap,cities:WM_CITIES,roads:WM_ROADS,
+    mapSize:{mw:MW,mh:MH,homeMw:HOME_MW,homeMh:HOME_MH,
+      villW:VILL_W,villH:VILL_H,roadTiles:roadTiles.size},
+    mainPos:mainPos,armyMainPos:armyMainPos,flyToCity:flyToCity,
+    overview:flyOverview,sheetOpen:()=>wmOpen,
+    tapCity:id=>{wmSelectCity(id);openWorldMap(id);},
+    villagers:()=>({
+      available:availableVillagers("capital").map(r=>r.name),
+      team:ensureTeam().slice(),teamPower:teamPower(ensureTeam()),
+      expedition:residents.filter(r=>r.expedition).map(r=>r.name),
+      garrison:residents.filter(r=>r.garrisonCity)
+        .map(r=>r.name+"@"+r.garrisonCity),
+      resting:residents.filter(r=>r.restLeft>0)
+        .map(r=>r.name+":"+Math.round(r.hp)+"/"+r.maxhp)}),
+    state:()=>wmEnsure(),ownerOf:ownerOf,citiesOf:citiesOf,
+    summary:villageSummary,summaries:()=>WM_CITIES.map(c=>villageSummary(c.id)),
+    invadeReady:invadeReady,devReq:devReq,factionPower:factionPower,
+    powerParts:cityPowerParts,reports:()=>wmEnsure().reports||[],
+    stepVillage:stepVillageSim,startRaid:id=>startRaid(cityDef(id),cityState(id)),
+    dispatch:dispatchArmy,step:stepArmies,daily:wmDaily,
+    path:findPath,roadStatus:roadStatus,invadeGate:invadeGate,
+    perm:perm,pool:playerPool,
+    audit:()=>{
+      const w=wmEnsure();
+      const owners={};
+      WM_CITIES.forEach(c=>{const o=ownerOf(c.id);owners[o]=(owners[o]||0)+1;});
+      return{tier:tierW(),trial:w.trial,owners:owners,
+        armies:w.armies.map(a=>({owner:a.owner,kind:a.kind,from:a.path[a.seg],to:a.to,
+          troops:a.troops,eta:armyEta(a),grain:Math.round(a.grain),state:a.state})),
+        pool:playerPool(),stats:w.stats,
+        wars:Object.keys(ensureR30().wars),
+        dev:WM_CITIES.map(c=>({id:c.id,owner:ownerOf(c.id),
+          dev:w.cities[c.id].dev.kind,pct:Math.round(w.cities[c.id].dev.progress*100)})),
+        villages:WM_CITIES.map(c=>villageSummary(c.id)),
+        raids:WM_CITIES.filter(c=>w.cities[c.id].raid).map(c=>c.id),
+        invadeReadyVillages:WM_CITIES.filter(c=>invadeReady(c.id).ok).map(c=>c.id)};
+    }
+  };
+})();
+
+
+/* ============ 自動化診斷模式（第一步：抓邏輯與數值 Bug） ============
+   可重複執行：GM 面板「🧪 自動診斷」或 window.__avDiag.run()。
+   只檢查、唔加新系統：每個測試都真係呼叫現有函數（建造／煉金鍋／
+   升星／出征行軍／別村模擬／存讀檔），跑之前影低存檔，跑完還原，
+   唔整壞玩家進度。結果分通過／失敗／風險／資料，失敗同風險排先，
+   列實際數值，唔會只講「看起來沒問題」。 */
+(function(){
+  let lastReport=null;
+  const esc=t=>String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  const clone=o=>JSON.parse(JSON.stringify(o));
+  const fin=v=>typeof v==="number"&&isFinite(v);
+  const toastText=()=>{const t=$("toast");return t?(t.textContent||""):"";};
+  function visibleText(el){
+    if(!el)return "";
+    const c=el.cloneNode(true);
+    c.querySelectorAll("*").forEach(n=>{
+      if(n.style&&n.style.display==="none")n.remove();});
+    return (c.textContent||"").replace(/\s+/g," ").trim();
+  }
+  const isShown=id=>{const b=$(id);if(!b)return false;
+    return getComputedStyle(b).display!=="none"&&
+      getComputedStyle(b).visibility!=="hidden";};
+
+  function runDiag(){
+    const R=[];
+    const add=(cat,id,status,zh,idn)=>R.push({cat:cat,id:id,status:status,
+      text:L(zh,idn||zh)});
+    const t0=performance.now();
+    /* ---- 影低現況，跑完還原 ---- */
+    let origSnap=null,origExtra=null,restoreNote="";
+    try{origSnap=serialize();}catch(e){}
+    let origLS=null,lsReadable=false;
+    try{origLS=localStorage.getItem("adventureVillageSaveV1");
+      lsReadable=true;}catch(e){}
+    origExtra={
+      started:S.started,paused:S.paused,speed:S.speed,
+      flowFix:S.flowFix?clone(S.flowFix):null,
+      saveSnapshot:S.saveSnapshot||null,
+      lang:LANG,soundOn:soundOn,musicOn:musicOn,volume:volume,
+      policyPending:policyPending,
+      autoSaveSnap:autoSaveSnap,autoSaveMeta:autoSaveMeta,
+      slots:saveSlots.map(s=>s?clone(s):null),
+      pendingCeleb:(typeof pendingCeleb!=="undefined")?pendingCeleb:null,
+      residents:residents.map(r=>({name:r.name,expedition:r.expedition||null,
+        garrisonCity:r.garrisonCity||null,restLeft:r.restLeft||0,
+        x:r.x,y:r.y,hp:r.hp,atk:r.atk,def:r.def,state:r.state}))
+    };
+    const W=window.__avWorld;
+    const world=()=>W.state();
+    const city=id=>world().cities[id];
+    const summary=id=>W.summary(id);
+    try{
+      policyPending=false;
+      /* ================= 數值與邊界 ================= */
+      const core=[["gold",S.gold],["pop",S.pop],["materials",S.materials],
+        ["knowledge",S.knowledge],["foodStock",S.foodStock],
+        ["star",S.star],["questIdx",S.questIdx]];
+      const badCore=core.filter(([k,v])=>!fin(v)||v<0).map(([k,v])=>k+"="+v);
+      const badElem=Object.keys(S.elements||{})
+        .filter(k=>!fin(S.elements[k])||S.elements[k]<0)
+        .map(k=>k+"="+S.elements[k]);
+      add("數值","core-finite",(badCore.length||badElem.length)?"fail":"pass",
+        "本村核心數值：金"+Math.round(S.gold)+" 人氣"+S.pop+" 材料"+S.materials+
+        " 知識"+S.knowledge+" 食物"+Math.floor(S.foodStock)+" ★"+S.star+
+        " 任務步"+S.questIdx+(badCore.length||badElem.length?
+          "；異常："+badCore.concat(badElem).join("、"):"；全部有限且非負"),
+        "Nilai inti desa: emas "+Math.round(S.gold)+" pop "+S.pop+" bahan "+
+        S.materials+" ilmu "+S.knowledge+" makanan "+Math.floor(S.foodStock)+
+        " ★"+S.star+((badCore.length||badElem.length)?
+          "; anomali: "+badCore.concat(badElem).join(", "):"; semua hingga dan non-negatif"));
+      const badRes=residents.filter(r=>!fin(r.hp)||!fin(r.maxhp)||r.hp<0||
+        r.hp>r.maxhp+0.5||!fin(r.gold)||r.gold<0||!fin(r.level)||r.level<1)
+        .map(r=>r.name+" HP"+r.hp+"/"+r.maxhp+" 金"+r.gold+" Lv"+r.level);
+      add("數值","residents-finite",badRes.length?"fail":"pass",
+        "居民 "+residents.length+" 人 HP／金幣／等級檢查"+
+        (badRes.length?"；異常："+badRes.slice(0,5).join("；"):"；全部正常範圍"),
+        "Warga "+residents.length+" orang HP/emas/level"+
+        (badRes.length?"; anomali: "+badRes.slice(0,5).join("; "):"; semua dalam rentang normal"));
+      const sums=W.summaries();
+      const badVill=sums.filter(v=>!fin(v.food)||v.food<0||!fin(v.gold)||v.gold<0||
+        !fin(v.mat)||v.mat<0||!fin(v.pop)||v.pop<0||!fin(v.garrison)||v.garrison<0||
+        v.lvl<1||v.lvl>5||v.devPct<0||v.devPct>100||!fin(v.power))
+        .map(v=>v.id+" 糧"+v.food+" 金"+v.gold+" 材"+v.mat+" 人"+v.pop+
+          " 守"+v.garrison+" ★"+v.lvl+" 建設"+v.devPct+"%");
+      add("數值","villages-finite",badVill.length?"fail":"pass",
+        "天下 "+sums.length+" 村糧／金／材料／人口／守村／星級／建設進度"+
+        (badVill.length?"；異常："+badVill.slice(0,5).join("；"):"；全部有限且非負"),
+        sums.length+" desa makanan/emas/bahan/populasi/penjaga/bintang/progres"+
+        (badVill.length?"; anomali: "+badVill.slice(0,5).join("; "):"; semua hingga dan non-negatif"));
+      const armies=world().armies||[];
+      const badArmy=armies.filter(a=>!Array.isArray(a.path)||a.seg<0||
+        a.seg>=a.path.length||!fin(a.prog)||a.prog<0||a.prog>(a.segDays||0)+0.01||
+        !fin(a.grain)||a.grain<0||!fin(a.troops)||a.troops<0||
+        !fin(W.audit().armies[armies.indexOf(a)]?.eta))
+        .map(a=>a.owner+" "+a.from+"→"+a.to+" seg"+a.seg+"/"+(a.path||[]).length+
+          " 糧"+a.grain+" 人"+a.troops);
+      add("數值","armies-state",badArmy.length?"fail":"pass",
+        "行軍中 "+armies.length+" 隊路徑段／進度／糧草／人數"+
+        (badArmy.length?"；異常："+badArmy.join("；"):"；狀態完整（出征流程另有模擬測試）"),
+        armies.length+" tim mars segmen jalur/progres/logistik/jumlah"+
+        (badArmy.length?"; anomali: "+badArmy.join("; "):"; status lengkap"));
+      /* 建造唔夠金：唔扣、唔起、有提示 */
+      (function(){
+        const plot=plots.find(p=>!p.type&&
+          !(window.__openPlotLocked&&window.__openPlotLocked(p)));
+        const type=Object.keys(BUILDINGS).filter(k=>!BUILDINGS[k].special)
+          .sort((a,b)=>BUILDINGS[b].cost-BUILDINGS[a].cost)[0];
+        if(!plot||!type){add("數值","build-insufficient","risk",
+          "搵唔到空地或建築定義，未能實測建造唔夠金",
+          "Tidak ada lahan kosong/definisi bangunan, uji bangun kurang emas dilewati");return;}
+        const keepGold=S.gold,cost=BUILDINGS[type].cost;
+        S.gold=cost-1;
+        const ok=placeBuilding(plot,type,false);
+        const after=S.gold,msg=toastText();
+        S.gold=keepGold;
+        const pass=!ok&&after===cost-1&&!plot.type&&/唔夠|差|kurang|tidak cukup/i.test(msg);
+        add("數值","build-insufficient",pass?"pass":"fail",
+          "建造「"+type+"」要 "+cost+" 金，得 "+(cost-1)+" 金實測：結果="+
+          (ok?"起咗":"冇起")+" 金幣 "+(cost-1)+"→"+after+" 提示「"+msg.slice(0,40)+"」",
+          "Bangun "+type+" perlu "+cost+" emas, punya "+(cost-1)+": hasil="+
+          (ok?"terbangun":"tidak terbangun")+" emas "+(cost-1)+"→"+after);
+      })();
+      /* 煉金鍋唔夠材料／元素／知識：唔扣 */
+      (function(){
+        const keep={m:S.materials,k:S.knowledge,s:S.synths,
+          e:clone(S.elements),u:clone(S.unlockedSpecial)};
+        alchBusy=false;alchLastResult=null;
+        S.materials=4;S.knowledge=0;S.elements={fire:0,ice:0,thunder:0,dark:0};
+        alchemySmelt("fire");const m1=toastText()+
+          (alchLastResult?alchLastResult.html.replace(/<[^>]+>/g,""):"");
+        const smeltOk=S.materials===4&&S.elements.fire===0&&S.knowledge===0;
+        alchBusy=false;alchemyEquip();
+        const equipOk=S.knowledge===0&&Object.values(S.elements).every(v=>v===0);
+        alchBusy=false;S.unlockedSpecial={stage:false,onsen:false};
+        alchemySpecial("stage");
+        const specOk=!S.unlockedSpecial.stage&&S.elements.fire===0;
+        const msgOk=/差|唔夠|未|kurang|belum/i.test(m1);
+        S.materials=keep.m;S.knowledge=keep.k;S.synths=keep.s;
+        S.elements=keep.e;S.unlockedSpecial=keep.u;
+        alchBusy=false;alchLastResult=null;
+        add("數值","alchemy-insufficient",
+          (smeltOk&&equipOk&&specOk&&msgOk)?"pass":"fail",
+          "煉金鍋實測：材料4/5熔煉"+(smeltOk?"冇扣":"有扣！")+
+          "、冇元素冇知識合成裝備"+(equipOk?"冇扣":"有扣！")+
+          "、元素唔夠合藍圖"+(specOk?"冇扣冇解鎖":"有扣或誤解鎖！")+
+          "、提示有講差幾多="+(msgOk?"有":"冇"),
+          "Kuali: lebur bahan 4/5 "+(smeltOk?"tidak dipotong":"terpotong!")+
+          ", sintesis tanpa elemen/ilmu "+(equipOk?"tidak dipotong":"terpotong!")+
+          ", cetak biru kurang elemen "+(specOk?"tidak dipotong":"terpotong!"));
+      })();
+      /* 升星門檻：儲備唔夠唔升，夠先升 */
+      (function(){
+        const keepNeed=STAR_NEED[2],keep={star:S.star,pop:S.pop,gold:S.gold};
+        STAR_NEED[2]={pop:0,b:0,t:0,gold:1000};
+        S.star=1;S.pop=0;S.gold=999;checkStar();
+        const stayed=S.star===1;
+        S.gold=1000;checkStar();
+        const rose=S.star===2;
+        STAR_NEED[2]=keepNeed;S.star=keep.star;S.pop=keep.pop;S.gold=keep.gold;
+        if(typeof pendingCeleb!=="undefined")pendingCeleb=origExtra.pendingCeleb;
+        const mono=[2,3,4,5].every(i=>STAR_NEED[i]&&fin(STAR_NEED[i].pop)&&
+          fin(STAR_NEED[i].b)&&fin(STAR_NEED[i].gold))&&
+          STAR_NEED[5].pop>STAR_NEED[2].pop&&STAR_NEED[5].gold>STAR_NEED[2].gold;
+        add("數值","star-gate",(stayed&&rose&&mono)?"pass":"fail",
+          "升星實測：金儲備999/1000"+(stayed?"唔升":"誤升！")+
+          "、1000/1000"+(rose?"升二星":"冇升！")+
+          "；★2→★5門檻 人氣"+STAR_NEED[2].pop+"→"+STAR_NEED[5].pop+
+          " 建築"+STAR_NEED[2].b+"→"+STAR_NEED[5].b+
+          " 金儲備"+STAR_NEED[2].gold+"→"+STAR_NEED[5].gold+
+          (mono?"（遞增）":"（門檻異常！）"),
+          "Naik bintang: cadangan 999/1000 "+(stayed?"tidak naik":"salah naik!")+
+          ", 1000/1000 "+(rose?"naik bintang 2":"tidak naik!"));
+      })();
+      /* 出征糧草：零糧／人手唔夠唔扣；糧唔夠全程但夠一半會唔會放行 */
+      (function(){
+        const keepFood=S.foodStock,keepArmies=world().armies.length;
+        const healthy=residents.filter(r=>(r.region||"home")==="home")
+          .slice(0,8);
+        healthy.forEach(r=>{r.hp=r.maxhp;r.restLeft=0;r.expedition=null;
+          r.garrisonCity=null;});
+        const team=healthy.slice(0,6).map(r=>r.name);
+        S.foodStock=0;
+        const r0=W.dispatch("player","capital","qingxi",6,"invade",
+          {villagers:team});
+        const zeroOk=!r0.ok&&S.foodStock===0&&
+          world().armies.length===keepArmies&&
+          healthy.every(r=>!r.expedition);
+        S.foodStock=100;
+        const rFew=W.dispatch("player","capital","qingxi",2,"invade",
+          {villagers:team.slice(0,2)});
+        const fewOk=!rFew.ok&&S.foodStock===100;
+        /* 青溪村路程6日、6人全程糧=ceil(6*6*0.09)+2=6；俾5糧試 */
+        S.foodStock=5;
+        const rUnder=W.dispatch("player","capital","qingxi",6,"invade",
+          {villagers:team});
+        let underDetail="";
+        if(rUnder.ok){
+          underDetail="糧5/全程需"+rUnder.army.grainNeed+" 竟然放行出征（帶糧"+
+            rUnder.grain+"），同設計文件「唔夠不可出發」唔符，途中會斷糧扣士氣";
+          world().armies=world().armies.filter(a=>a!==rUnder.army);
+          healthy.forEach(r=>{r.expedition=null;r.state="idle";});
+        }else underDetail="糧5/全程需6 正確拒絕出征，冇扣糧（現"+S.foodStock+
+          "），提示欠額「"+String(rUnder.msg||"").slice(0,60)+"」"+
+          ((S.foodStock===5&&/欠\s*1/.test(rUnder.msg||""))?"":"（欠額提示或冇扣檢查唔合格！）");
+        const underOk=!rUnder.ok&&S.foodStock===5&&
+          healthy.every(r=>!r.expedition)&&/欠\s*1/.test(rUnder.msg||"");
+        S.foodStock=keepFood;
+        add("數值","dispatch-grain",
+          (!zeroOk||!fewOk||!underOk)?"fail":"pass",
+          "玩家出征實測：零糧"+(zeroOk?"拒絕且冇扣、村民冇出征":"異常！")+
+          "；2人組隊"+(fewOk?"拒絕且冇扣":"異常！")+"；"+underDetail,
+          "Berangkat pemain: logistik 0 "+(zeroOk?"ditolak tanpa potongan":"anomali!")+
+          "; tim 2 orang "+(fewOk?"ditolak":"anomali!")+"; "+underDetail);
+      })();
+      /* 別村出征唔夠糧／守村人手：唔扣 */
+      (function(){
+        const keepWorld=clone(world());
+        const s=city("heifeng");s.food=0;s.garrison=100;
+        const n0=world().armies.length;
+        const r=W.dispatch("heifeng","heifeng","heiya",10,"invade");
+        const ok=!r.ok&&s.food===0&&s.garrison===100&&
+          world().armies.length===n0&&/糧|makanan/i.test(r.msg||"");
+        S.worldMap=keepWorld;
+        add("數值","ai-dispatch-insufficient",ok?"pass":"fail",
+          "別村出征實測：黑風寨糧0守村100派10人，結果="+(r.ok?"放行！":"拒絕")+
+          " 糧"+s.food+" 守村"+s.garrison+" 提示「"+String(r.msg||"").slice(0,50)+"」",
+          "Desa lain berangkat: makanan 0 penjaga 100 kirim 10, hasil="+
+          (r.ok?"diizinkan!":"ditolak"));
+      })();
+      /* 別村發展成本有冇全部入門檻檢查 */
+      (function(){
+        const gaps=[];
+        ["fields","market","barracks","wall","hall"].forEach(kind=>{
+          const req=W.devReq("qingxi",kind);
+          const itemText=req.items.map(i=>i.zh).join("、");
+          const needOf=re=>req.items.filter(i=>re.test(i.zh))
+            .reduce((m,i)=>Math.max(m,i.need),0);
+          if(req.cost.gold>0&&needOf(/金幣/)<req.cost.gold)
+            gaps.push(kind+"成本金"+req.cost.gold+"門檻只"+needOf(/金幣/));
+          if(req.cost.mat>0&&needOf(/材料/)<req.cost.mat)
+            gaps.push(kind+"成本材料"+req.cost.mat+"門檻只"+needOf(/材料/));
+          if(req.cost.food>0&&needOf(/糧食/)<req.cost.food)
+            gaps.push(kind+"成本糧"+req.cost.food+"門檻只"+needOf(/糧食/));
+        });
+        add("數值","dev-cost-coverage",gaps.length?"fail":"pass",
+          gaps.length?("別村發展成本覆蓋唔全："+gaps.join("；")+
+            "。建設完成嗰陣用 Math.max(0,扣成本)，唔夠都照完成兼唔會負數，等於免費／少俾")
+            :"別村發展五種建設成本全部有門檻檢查",
+          gaps.length?("Biaya pembangunan desa lain tidak semua dicek: "+
+            gaps.join("; ")):"Semua biaya pembangunan desa lain dicek");
+      })();
+      /* 每日結算會唔會扣到負金 */
+      (function(){
+        const keepWorld=clone(world()),keepGold=S.gold,keepFood=S.foodStock;
+        S.gold=0;city("capital").garrison=500;
+        W.daily();
+        const after=S.gold;
+        S.worldMap=keepWorld;S.gold=keepGold;S.foodStock=keepFood;
+        add("數值","daily-negative-gold",after<0?"fail":"pass",
+          "每日結算實測：金0、守村500人維護費高過收入，結算後金="+after+
+          (after<0?"（負數！wmDaily 扣維護冇下限保護）":"（冇負數）"),
+          "Penyelesaian harian: emas 0, penjaga 500, setelahnya emas="+after+
+          (after<0?" (negatif!)":" (tidak negatif)"));
+      })();
+      /* ================= 逐步解鎖 ================= */
+      (function(){
+        const keep={q:S.questIdx,star:S.star,talks:S.talks,synths:S.synths,
+          festival:S.festival,invasionWon:S.invasionWon,year:S.year,
+          month:S.month,regionUnlocked:S.regionUnlocked,
+          flowFix:S.flowFix?clone(S.flowFix):null};
+        S.questIdx=0;S.star=1;S.talks=0;S.synths=0;S.festival=null;
+        S.invasionWon=false;S.year=1;S.month=1;S.regionUnlocked=false;
+        S.flowFix={unlockSeen:["people","speed","materials","alchemy",
+          "play","photo","knowledge"]};
+        updateHUD();refreshStaticUI();refreshBuildCards();
+        const lateBtns=["btnAlchemy","btnPeople","btnPlay","btnPhoto",
+          "btnSpeed","btnRegion"].filter(isShown);
+        const earlyBtns=["btnBuild","btnQuest","btnSave","btnHelp",
+          "btnLang","btnSound","btnPause"].filter(id=>!isShown(id));
+        const matShown=[...document.querySelectorAll(".res-mat,.res-know")]
+          .some(el=>getComputedStyle(el).display!=="none");
+        add("解鎖","fresh-entrances",
+          (lateBtns.length||earlyBtns.length||matShown)?"fail":"pass",
+          "開局模擬（任務0 ★1）：後期入口顯示中="+
+          (lateBtns.join("、")||"冇")+"；基本入口唔見咗="+
+          (earlyBtns.join("、")||"冇")+"；材料／知識欄"+
+          (matShown?"顯示中（劇透）":"已收起"),
+          "Simulasi awal: tombol akhir tampil="+(lateBtns.join(", ")||"tidak ada")+
+          "; tombol dasar hilang="+(earlyBtns.join(", ")||"tidak ada"));
+        const spoilCards=[...document.querySelectorAll("#buildCards .bcard")]
+          .filter(c=>c.style.display!=="none")
+          .map(c=>c.dataset.type)
+          .filter(t=>BUILDINGS[t]&&(BUILDINGS[t].special||
+            (BUILDINGS[t].star||1)>1));
+        add("解鎖","fresh-build-cards",spoilCards.length?"fail":"pass",
+          "開局建造卡：顯示中嘅後期／特殊建築="+(spoilCards.join("、")||"冇"),
+          "Kartu bangun awal: bangunan akhir/khusus tampil="+
+          (spoilCards.join(", ")||"tidak ada"));
+        const lateWords=/煉金鍋|市政|帝國|王國|公國|外交|財政|軍備|朝貢|雪山|海邊漁村|天空島|龍宮|火山島|星空|時光村|夢境村|糖果村|玩具村/;
+        const scan=(label,fn)=>{
+          closeModal();fn();
+          const tx=visibleText($("modalBox"));
+          const hits=[...new Set(tx.match(new RegExp(lateWords.source,"g"))||[])];
+          return{tx:tx,hits:hits};
+        };
+        const intro=scan("intro",()=>{if(window.showIntroFresh)
+          window.showIntroFresh();else showIntro();});
+        add("解鎖","fresh-intro-spoiler",intro.hits.length?"risk":"pass",
+          "開場白可見文字劇透詞="+(intro.hits.join("、")||"冇")+
+          "（設計文件：未到階段唔提、唔劇透）",
+          "Teks pembuka membocorkan: "+(intro.hits.join(", ")||"tidak ada"));
+        const quest=scan("quest",()=>openQuests());
+        const futureLines=(quest.tx.match(/○/g)||[]).length;
+        add("解鎖","fresh-quest-spoiler",
+          (quest.hits.length||futureLines>0)?"risk":"pass",
+          "開局任務頁：未來任務顯示 "+futureLines+" 步（應為 0，只顯示當前一步）"+
+          "，劇透詞="+(quest.hits.join("、")||"冇"),
+          "Halaman misi awal: misi masa depan tampil "+futureLines+
+          " langkah, kata bocoran="+(quest.hits.join(", ")||"tidak ada"));
+        const help=scan("help",()=>openHelp());
+        add("解鎖","fresh-help-spoiler",help.hits.length?"risk":"pass",
+          "開局說明頁可見文字劇透詞="+(help.hits.join("、")||"冇"),
+          "Halaman bantuan awal membocorkan: "+
+          (help.hits.join(", ")||"tidak ada"));
+        /* 直接呼叫未解鎖功能：入口收起之外，函數本身有冇閘 */
+        closeModal();openAlchemy();
+        const alchModal=modalOpen&&/煉金鍋|Kuali/.test(visibleText($("modalBox")));
+        closeModal();openCodex();
+        const codexModal=modalOpen&&/圖鑑|Buku/.test(visibleText($("modalBox")));
+        closeModal();openPlay();
+        const playModal=modalOpen&&/玩樂|Hiburan/.test(visibleText($("modalBox")));
+        add("解鎖","fresh-direct-open",
+          (alchModal||codexModal||playModal)?"fail":"pass",
+          "開局直接呼叫：煉金鍋"+(alchModal?"開到！":"俾閘擋")+
+          "、圖鑑"+(codexModal?"開到！":"俾閘擋")+
+          "、玩樂"+(playModal?"開到！":"俾閘擋"),
+          "Panggil langsung awal: kuali "+(alchModal?"terbuka!":"terkunci")+
+          ", buku "+(codexModal?"terbuka!":"terkunci")+
+          ", hiburan "+(playModal?"terbuka!":"terkunci"));
+        /* 煉金鍋函數本身冇解鎖閘（入口收起但直接呼叫會扣材料） */
+        const keepM=S.materials,keepE=clone(S.elements),keepK=S.knowledge,
+          keepSyn=S.synths;
+        S.materials=5;alchBusy=false;alchemySmelt("fire");
+        const bypass=S.materials===0;
+        S.materials=keepM;S.elements=keepE;S.knowledge=keepK;S.synths=keepSyn;
+        alchBusy=false;alchLastResult=null;
+        add("解鎖","alchemy-function-gate",bypass?"risk":"pass",
+          bypass?"開局未解鎖煉金鍋，直接呼叫 alchemySmelt 照扣5材料熔煉成功：函數本身冇閘，只靠入口收起（正常撳掣去唔到，但其他系統誤呼叫會繞過逐步解鎖）"
+            :"開局直接呼叫熔煉俾閘擋，冇扣材料",
+          bypass?"Kuali belum terbuka tapi alchemySmelt langsung memotong 5 bahan: fungsi tanpa gerbang, hanya tombol disembunyikan"
+            :"Panggilan langsung lebur terkunci");
+        const permAtk=W.perm("attack"),permView=W.perm("view");
+        add("解鎖","world-perm",
+          (permView.ok&&!permAtk.ok)?"pass":(world().trial?"risk":"fail"),
+          "天下權限（開局階梯）：睇地圖="+(permView.ok?"容許（無迷霧定案）":"唔容許！")+
+          "、出兵攻村="+(permAtk.ok?"容許":"唔容許")+
+          (world().trial?"；注意 GM 試玩權限全開中，正式流程要關":""),
+          "Izin dunia awal: lihat peta="+(permView.ok?"boleh":"tidak!")+
+          ", menyerang="+(permAtk.ok?"boleh":"tidak"));
+        Object.assign(S,{questIdx:keep.q,star:keep.star,talks:keep.talks,
+          synths:keep.synths,festival:keep.festival,
+          invasionWon:keep.invasionWon,year:keep.year,month:keep.month,
+          regionUnlocked:keep.regionUnlocked,flowFix:keep.flowFix});
+        closeModal();updateHUD();refreshStaticUI();refreshBuildCards();
+      })();
+      /* ================= 別村與行軍 ================= */
+      (function(){
+        const others=sums.filter(v=>v.id!=="capital");
+        const noAdv=others.filter(v=>!v.adv||v.adv.length<3)
+          .map(v=>v.id+"冒險者"+(v.adv?v.adv.length:0)+"人");
+        const badState=others.flatMap(v=>(v.adv||[])
+          .filter(a=>!["idle","hunt","fight","return","rest","defend"]
+            .includes(a.state)||!fin(a.hp)||a.hp<0||a.hp>a.maxhp+0.5||
+            a.level<1)
+          .map(a=>v.id+"/"+a.name+" "+a.state+" HP"+a.hp+"/"+a.maxhp));
+        add("別村","village-adv-present",
+          (noAdv.length||badState.length)?"fail":"pass",
+          "別村 "+others.length+" 村冒險者隊伍：不足3人="+
+          (noAdv.join("、")||"冇")+"；狀態／HP異常="+
+          (badState.slice(0,4).join("；")||"冇")+
+          "；平均等級範圍 "+Math.min(...others.map(v=>v.advAvg))+
+          "–"+Math.max(...others.map(v=>v.advAvg)),
+          others.length+" desa lain tim petualang: kurang dari 3="+
+          (noAdv.join(", ")||"tidak ada"));
+        const nameOf=id=>{const c=W.cities.find(x=>x.id===id);
+          return id+(c?"（"+c.zh+"）":"");};
+        const statuses=W.cities.filter(c=>c.id!=="capital")
+          .map(c=>({id:c.id,rs:W.roadStatus("capital",c.id,"player")}));
+        const broken=statuses.filter(x=>x.rs.status==="broken");
+        const blocked=statuses.filter(x=>x.rs.status==="blocked");
+        const openN=statuses.filter(x=>x.rs.status==="open").length;
+        add("別村","roads-reachable",broken.length?"fail":"pass",
+          "泥路本身連通 "+(statuses.length-broken.length)+"/"+statuses.length+
+          " 村（泥路格 "+W.mapSize.roadTiles+" 格）；而家可直接行軍 "+openN+
+          "/"+statuses.length+"；泥路斷開="+(broken.length?
+            broken.map(x=>nameOf(x.id)).join("、"):"冇")+
+          "；沿途敵村擋路（泥路喺度，要先攻下／結盟先通，唔係斷路）="+
+          (blocked.length?blocked.map(x=>nameOf(x.id)+"←擋路:"+
+            x.rs.blockers.join("+")).join("、"):"冇"),
+          "Jalan tanah tersambung "+(statuses.length-broken.length)+"/"+
+          statuses.length+"; bisa mars langsung "+openN+"/"+statuses.length+
+          "; terputus="+(broken.length?broken.map(x=>x.id).join(", "):"tidak ada")+
+          "; dihalangi desa musuh="+(blocked.length?
+            blocked.map(x=>x.id+"<-"+x.rs.blockers.join("+")).join(", "):
+            "tidak ada"));
+      })();
+      /* 別村打怪升級模擬 */
+      (function(){
+        const keepWorld=clone(world());
+        const totals=()=>W.summaries().filter(v=>v.id!=="capital")
+          .reduce((t,v)=>({kills:t.kills+v.kills,
+            levels:t.levels+v.adv.reduce((x,a)=>x+a.level,0)}),
+            {kills:0,levels:0});
+        const before=totals();
+        for(let i=0;i<160;i++)W.stepVillage(0.05);
+        const after=totals();
+        const bad=W.summaries().filter(v=>!fin(v.food)||v.food<0||
+          !fin(v.gold)||v.gold<0||v.adv.some(a=>!fin(a.hp)||a.hp<0));
+        S.worldMap=keepWorld;
+        add("別村","village-hunt-sim",
+          (after.kills>before.kills&&!bad.length)?"pass":"fail",
+          "別村模擬8日（160步）：總擊殺 "+before.kills+"→"+after.kills+
+          "、冒險者總等級 "+before.levels+"→"+after.levels+
+          (bad.length?"；模擬後數值異常村："+bad.map(v=>v.id).join("、"):"；數值冇負冇NaN"),
+          "Simulasi desa lain 8 hari: total bunuh "+before.kills+"→"+after.kills+
+          ", total level "+before.levels+"→"+after.levels);
+      })();
+      /* 發展門檻模擬 */
+      (function(){
+        const keepWorld=clone(world());
+        const s=city("yegu");
+        Object.assign(s,{lvl:1,pop:10,food:0,gold:0,mat:0,market:0,
+          barracks:0,wall:0,raid:null,dev:{kind:"hall",progress:0.99}});
+        s.adv.forEach(a=>{a.level=1;a.hp=10;});
+        for(let i=0;i<10;i++)W.stepVillage(0.05);
+        const blockedOk=s.lvl===1&&s.dev.progress<=0.991;
+        const blockedText=s.devBlocked||"";
+        Object.assign(s,{pop:220,food:220,gold:600,mat:60,market:2,
+          barracks:2,wall:2});
+        s.adv.forEach(a=>{a.level=10;});
+        for(let i=0;i<20&&s.lvl<2;i++)W.stepVillage(0.05);
+        const grew=s.lvl===2&&fin(s.gold)&&s.gold>=0&&fin(s.food)&&s.food>=0;
+        S.worldMap=keepWorld;
+        add("別村","dev-gate-sim",(blockedOk&&grew)?"pass":"fail",
+          "野菇村發展模擬：條件唔夠進度99%"+(blockedOk?"停低冇升星":"照升／照行！")+
+          "（卡住原因："+blockedText.slice(0,60)+"）；條件齊全後"+
+          (grew?"升到★2且資源冇負":"冇升星！"),
+          "Simulasi berkembang: syarat kurang progres 99% "+
+          (blockedOk?"berhenti":"tetap naik!")+"; syarat lengkap "+
+          (grew?"naik ★2":"tidak naik!"));
+      })();
+      /* 侵略門檻 */
+      (function(){
+        const keepWorld=clone(world());
+        const s=city("qingxi");
+        Object.assign(s,{owner:"neutral",lvl:1,pop:20,food:0,gold:0,
+          barracks:0,wall:0,garrison:10,raid:null});
+        s.adv.forEach(a=>{a.level=1;a.hp=5;});
+        const weak=W.invadeReady("qingxi");
+        Object.assign(s,{lvl:2,pop:110,food:120,gold:220,barracks:2,
+          wall:1,garrison:42});
+        s.adv.forEach(a=>{a.level=9;a.hp=9999;});
+        /* hp 超上限會俾 ensure 收窄，健康%照計滿 */
+        const strong=W.invadeReady("qingxi");
+        S.worldMap=keepWorld;
+        add("別村","invade-gate",( !weak.ok&&strong.ok)?"pass":"fail",
+          "侵略門檻實測：弱村"+(weak.ok?"誤判可侵略！":"正確唔准")+
+          "（差："+weak.blocked.slice(0,70)+"）；強村"+
+          (strong.ok?"正確容許":"誤判唔准："+strong.blocked.slice(0,70)),
+          "Gerbang invasi: desa lemah "+(weak.ok?"salah boleh!":"benar dilarang")+
+          "; desa kuat "+(strong.ok?"benar boleh":"salah dilarang"));
+      })();
+      /* dispatch 層冇侵略門檻（只靠 AI 檢查嗰層） */
+      (function(){
+        const keepWorld=clone(world());
+        const s=city("qingxi");
+        Object.assign(s,{owner:"neutral",lvl:1,pop:20,food:100,gold:0,
+          barracks:0,wall:0,garrison:40,raid:null,invadeCool:0});
+        s.adv.forEach(a=>{a.level=1;});
+        const ready=W.invadeReady("qingxi").ok;
+        const food0=s.food,gar0=s.garrison,arm0=world().armies.length;
+        const r=W.dispatch("neutral","qingxi","yegu",10,"invade");
+        const noDeduct=s.food===food0&&s.garrison===gar0&&
+          world().armies.length===arm0;
+        /* 條件齊全但冷卻中：照擋；冷卻完：放行（閘唔係一刀切禁派） */
+        Object.assign(s,{lvl:2,pop:110,food:200,gold:220,barracks:2,
+          wall:1,garrison:42,invadeCool:5,raid:null});
+        s.adv.forEach(a=>{a.level=9;a.hp=9999;});
+        const rCool=W.dispatch("neutral","qingxi","yegu",10,"invade");
+        const coolNoDeduct=s.food===200&&s.garrison===42;
+        s.invadeCool=0;
+        const rStrong=W.dispatch("neutral","qingxi","yegu",10,"invade");
+        const gateOk=!r.ok&&r.gated&&noDeduct&&!rCool.ok&&
+          rCool.reason==="cooldown"&&coolNoDeduct&&rStrong.ok;
+        S.worldMap=keepWorld;
+        add("別村","dispatch-no-invade-gate",gateOk?"pass":"fail",
+          "侵略底層閘實測：弱村 invadeReady="+ready+" 直接 dispatch="+
+          (r.ok?"放行！":"拒絕（"+(r.reason||"")+"）")+"、冇扣糧冇扣守村="+
+          (noDeduct?"係":"否！")+"；強村冷卻中="+
+          (rCool.ok?"放行！":"拒絕（"+(rCool.reason||"")+"）")+
+          "、冇扣="+(coolNoDeduct?"係":"否！")+"；強村冷卻完="+
+          (rStrong.ok?"正確放行行軍":"誤擋："+(rStrong.msg||"")),
+          "Gerbang invasi dasar: desa lemah dispatch langsung="+
+          (r.ok?"diizinkan!":"ditolak")+", tanpa potongan="+
+          (noDeduct?"ya":"tidak!")+"; desa kuat cooldown="+
+          (rCool.ok?"diizinkan!":"ditolak")+"; cooldown selesai="+
+          (rStrong.ok?"diizinkan":"salah ditolak"));
+      })();
+      /* 怪物攻別村 */
+      (function(){
+        const keepWorld=clone(world());
+        const s=city("yegu");s.raid=null;
+        s.mons=s.mons.filter(m=>!m.raid);
+        W.startRaid("yegu");
+        const raidMons=s.mons.filter(m=>m.raid&&!m.dead).length;
+        const defending=s.adv.filter(a=>a.state==="defend").length;
+        for(let i=0;i<40;i++)W.stepVillage(0.05);
+        const progressed=!s.raid||s.raid.integrity<100||
+          s.mons.some(m=>m.raid&&m.hp<m.maxhp)||s.raidWins>0||s.raidLosses>0;
+        S.worldMap=keepWorld;
+        add("別村","village-raid",(raidMons>=3&&progressed)?"pass":"fail",
+          "野菇村怪物攻村實測：攻村怪 "+raidMons+" 隻、迎戰冒險者 "+
+          defending+" 人、模擬2日後"+(progressed?"戰況有推進（村口受損／怪受傷／已分勝負）":"冇推進，疑似卡死"),
+          "Monster menyerang desa lain: "+raidMons+" monster, "+defending+
+          " petualang melawan, setelah 2 hari "+(progressed?"ada progres":"macet"));
+      })();
+      /* 玩家村民出征全流程：放下工作→行軍→攻陷留一半→帶傷返村→休養停工→復工 */
+      (function(){
+        const keepWorld=clone(world()),keepFood=S.foodStock,keepGold=S.gold;
+        world().armies=[];world().trial=false;world().aiT=0;
+        const target=city("qingxi");
+        Object.assign(target,{owner:"neutral",lvl:1,pop:20,garrison:1,
+          wall:0,barracks:0,market:0,food:30,gold:20,mat:0,raid:null,
+          loyalty:50});
+        target.adv.forEach(a=>{a.level=1;a.hp=5;a.gear=0;});
+        const teamRes=residents.filter(r=>(r.region||"home")==="home")
+          .slice(0,6);
+        teamRes.forEach(r=>{r.hp=r.maxhp;r.restLeft=0;r.expedition=null;
+          r.garrisonCity=null;r.atk+=80;r.def+=30;r.act={kind:"diag"};
+          r.path=[{x:r.x,y:r.y}];});
+        const team=teamRes.map(r=>r.name);
+        S.foodStock=100;
+        const res=W.dispatch("player","capital","qingxi",6,"invade",
+          {villagers:team});
+        if(!res.ok){
+          S.worldMap=keepWorld;S.foodStock=keepFood;S.gold=keepGold;
+          add("行軍","march-full-flow","fail",
+            "村民出征派唔出："+(res.msg||"未知原因"),
+            "Tim warga gagal berangkat: "+(res.msg||""));return;
+        }
+        const droppedWork=teamRes.every(r=>r.expedition===res.army.id&&
+          !r.act&&!r.path);
+        const grainOk=S.foodStock===100-res.grain&&res.grain>=res.army.grainNeed;
+        const eta0=W.audit().armies.length?
+          W.audit().armies[0].eta:null;
+        let steps=0;
+        while(steps<260&&target.owner!=="player"){
+          W.step(0.1);steps++;
+        }
+        const captured=target.owner==="player";
+        const stay=teamRes.filter(r=>r.garrisonCity==="qingxi");
+        const back=teamRes.filter(r=>r.garrisonCity!=="qingxi");
+        const stayOk=stay.length===Math.ceil(team.length/2)&&
+          stay.every(r=>!r.expedition);
+        /* 等帶傷返村嘅人返到兼休息 */
+        let steps2=0;
+        while(steps2<260&&back.some(r=>r.expedition)){
+          W.step(0.1);steps2++;
+        }
+        const returned=back.every(r=>!r.expedition);
+        const resting=back.filter(r=>r.restLeft>0);
+        const availNames=W.villagers().available;
+        const restBlocked=resting.every(r=>!availNames.includes(r.name));
+        const hpBefore=back.map(r=>r.hp);
+        let steps3=0;
+        while(steps3<300&&back.some(r=>r.restLeft>0)){
+          W.step(0.1);steps3++;
+        }
+        const recovered=back.every(r=>!(r.restLeft>0));
+        const hpAfter=back.map(r=>r.hp);
+        const hpRose=back.every((r,i)=>hpAfter[i]>=hpBefore[i]);
+        S.worldMap=keepWorld;S.foodStock=keepFood;S.gold=keepGold;
+        const allOk=droppedWork&&grainOk&&captured&&stayOk&&returned&&
+          recovered&&hpRose;
+        add("行軍","march-full-flow",allOk?"pass":"fail",
+          "全流程模擬（6村民攻青溪村）：放下工作="+(droppedWork?"係":"否！")+
+          " 糧草扣足="+(grainOk?"係（扣"+res.grain+"）":"否！")+
+          " 預計"+res.days+"日到、實際行軍步"+steps+
+          " 攻陷="+(captured?"係":"否！")+
+          " 留守"+stay.length+"/"+team.length+"人"+(stayOk?"（一半）":"（唔係一半！）")+
+          " 返村"+back.length+"人返到="+(returned?"係":"否！")+
+          " 休養停工"+resting.length+"人、休養期間唔可再出征="+
+          (restBlocked?"係":"否！")+
+          " 休養完復工="+(recovered?"係":"否！")+
+          " HP有回升="+(hpRose?"係":"否！"),
+          "Alur penuh 6 warga menyerang Qingxi: tinggalkan kerja="+
+          (droppedWork?"ya":"tidak!")+" logistik="+(grainOk?"cukup":"tidak!")+
+          " direbut="+(captured?"ya":"tidak!")+" tinggal menjaga "+
+          stay.length+"/"+team.length+" pulang="+(returned?"ya":"tidak!")+
+          " pulih bekerja="+(recovered?"ya":"tidak!"));
+      })();
+      /* ================= 存檔／讀檔／開新遊戲 ================= */
+      (function(){
+        const d=JSON.parse(serialize());
+        const has={lang:!!d.lang,sound:!!d.sound,
+          seed:!!(d.S&&d.S.worldSeed),worldGen:!!(d.S&&d.S.worldGen),
+          worldMap:!!(d.S&&d.S.worldMap&&d.S.worldMap.cities),
+          residents:Array.isArray(d.residents),plots:Array.isArray(d.plots)};
+        const cityCount=d.S&&d.S.worldMap&&d.S.worldMap.cities?
+          Object.keys(d.S.worldMap.cities).length:0;
+        const missing=Object.entries(has).filter(([k,v])=>!v).map(([k])=>k);
+        add("存檔","serialize-fields",missing.length?"fail":"pass",
+          "存檔內容：語言="+(d.lang||"冇")+" 聲音設定="+(has.sound?"有":"冇")+
+          " 種子="+(d.S&&d.S.worldSeed||"冇")+" 天下村莊 "+cityCount+
+          " 村 居民 "+(d.residents?d.residents.length:0)+" 人 地塊 "+
+          (d.plots?d.plots.length:0)+" 格"+
+          (missing.length?"；欠："+missing.join("、"):""),
+          "Isi simpan: bahasa="+(d.lang||"tidak ada")+" suara="+
+          (has.sound?"ada":"tidak")+" benih="+(d.S&&d.S.worldSeed||"tidak")+
+          " desa dunia "+cityCount);
+        const transient=["started","over","invasion","saveSnapshot",
+          "relTimer","spawnTimer","wandererTimer","policy","paused",
+          "chief","lastEvent"]; /* chief/lastEvent 存喺存檔頂層，唔係 S 入面 */
+        const savedKeys=new Set(Object.keys(d.S||{}));
+        const unsaved=Object.keys(S).filter(k=>!savedKeys.has(k)&&
+          !transient.includes(k));
+        add("存檔","serialize-unsaved-keys",unsaved.length?"risk":"pass",
+          unsaved.length?("有 "+unsaved.length+" 個 S 狀態冇入存檔（讀檔會遺失／重置）："+
+            unsaved.slice(0,18).join("、")+(unsaved.length>18?"…":""))
+            :"S 狀態除暫時欄位外全部有入存檔",
+          unsaved.length?(unsaved.length+" status S tidak tersimpan: "+
+            unsaved.slice(0,18).join(", ")):"Semua status S tersimpan");
+      })();
+      (function(){
+        /* 往返：寫入特徵值→存檔→改走→讀檔→逐項對 */
+        const keep={gold:S.gold,food:S.foodStock,m:S.materials,k:S.knowledge,
+          star:S.star,q:S.questIdx,speed:S.speed,paused:S.paused,
+          lang:LANG,soundOn:soundOn,musicOn:musicOn,volume:volume,
+          elem:clone(S.elements)};
+        const vill=city("qingxi"),keepVill=clone(vill);
+        const res0=residents[0],keepRes={level:res0.level,hp:res0.hp};
+        S.gold=1234;S.foodStock=77;S.materials=33;S.knowledge=9;
+        S.star=2;S.questIdx=3;S.speed=3;S.paused=true;
+        S.elements={fire:3,ice:2,thunder:1,dark:0};
+        vill.pop=123;vill.garrison=34;
+        res0.level=17;res0.hp=Math.min(55,res0.maxhp);
+        setLang("id");soundOn=false;musicOn=false;volume=0.33;
+        const snap=serialize(),seedInSave=JSON.parse(snap).S.worldSeed;
+        S.gold=1;S.foodStock=1;S.materials=0;S.knowledge=0;S.star=1;
+        S.questIdx=0;vill.pop=10;res0.level=1;
+        setLang("zh");soundOn=true;musicOn=true;volume=0.9;
+        deserialize(snap);
+        const checks=[
+          ["金幣",S.gold===1234,S.gold],["食物",Math.floor(S.foodStock)===77,S.foodStock],
+          ["材料",S.materials===33,S.materials],["知識",S.knowledge===9,S.knowledge],
+          ["星級",S.star===2,S.star],["任務步",S.questIdx===3,S.questIdx],
+          ["元素火",S.elements.fire===3,S.elements.fire],
+          ["語言",LANG==="id",LANG],["靜音",soundOn===false,soundOn],
+          ["音樂",musicOn===false,musicOn],
+          ["音量",Math.abs(volume-0.33)<0.01,volume],
+          ["別村人口",city("qingxi").pop===123,city("qingxi").pop],
+          ["別村守村",city("qingxi").garrison===34,city("qingxi").garrison],
+          ["居民等級",residents[0].level===17,residents[0].level],
+          ["種子",S.worldSeed===seedInSave,S.worldSeed],
+          ["速度",S.speed===3,S.speed],["暫停不入存檔（讀檔自動繼續）",S.paused===false,S.paused]];
+        const failed=checks.filter(c=>!c[1])
+          .map(c=>c[0]+"讀返="+c[2]);
+        /* 還原 */
+        S.gold=keep.gold;S.foodStock=keep.food;S.materials=keep.m;
+        S.knowledge=keep.k;S.star=keep.star;S.questIdx=keep.q;
+        S.speed=normalizeSpeed(keep.speed);S.paused=keep.paused;S.elements=keep.elem;
+        Object.assign(city("qingxi"),keepVill);
+        residents[0].level=keepRes.level;residents[0].hp=keepRes.hp;
+        if(LANG!==keep.lang)setLang(keep.lang);
+        soundOn=keep.soundOn;musicOn=keep.musicOn;volume=keep.volume;
+        add("存檔","save-roundtrip",failed.length?"risk":"pass",
+          "往返實測 "+checks.length+" 項（金／糧／材料／知識／星／任務／元素／語言／聲音／音量／別村／居民／種子／速度／暫停不保存）"+
+          (failed.length?"；讀唔返："+failed.join("、"):"；全部讀得返"),
+          "Uji pulang-pergi "+checks.length+" item"+
+          (failed.length?"; tidak kembali: "+failed.join(", "):"; semua kembali"));
+      })();
+      (function(){
+        const d=JSON.parse(serialize());
+        d.S.gold=-500;d.S.materials=-5;d.S.foodStock=-9;d.S.knowledge=-2;
+        d.S.elements={fire:-3,ice:0,thunder:0,dark:0};
+        d.S.star=99;d.S.questIdx=9999;d.S.pop=99999;d.S.speed=999;
+        deserialize(JSON.stringify(d));
+        const vals={gold:S.gold,materials:S.materials,food:S.foodStock,
+          knowledge:S.knowledge,fire:S.elements.fire,star:S.star,speed:S.speed,
+          quest:S.questIdx,pop:S.pop};
+        const bad=Object.entries(vals).filter(([k,v])=>!fin(v)||v<0||
+          (k==="star"&&v>5)||(k==="speed"&&[.5,1,2,3].indexOf(v)<0)).map(([k,v])=>k+"="+v);
+        add("存檔","tampered-save-clamp",bad.length?"fail":"pass",
+          "損壞／竄改存檔實測（金-500 材料-5 糧-9 知識-2 火-3 ★99 速度999）：讀檔後 "+
+          Object.entries(vals).map(([k,v])=>k+"="+v).join(" ")+
+          (bad.length?"；未收窄："+bad.join("、"):"；全部收窄到正常範圍"),
+          "Simpanan rusak/diutak-atik: setelah dimuat "+
+          Object.entries(vals).map(([k,v])=>k+"="+v).join(" ")+
+          (bad.length?"; belum dibatasi: "+bad.join(", "):"; semua dibatasi"));
+      })();
+      (function(){
+        S.gold=4321;const keepGold=S.gold;let threw=false;
+        try{deserialize("{唔係JSON");}catch(e){threw=true;}
+        add("存檔","corrupt-save",(threw&&S.gold===keepGold)?"pass":"fail",
+          "壞存檔碼實測：deserialize "+(threw?"正確拋錯俾上層提示":"冇拋錯！")+
+          "，金幣 "+keepGold+"→"+S.gold+(S.gold===keepGold?"（冇俾整壞）":"（俾整壞！）"),
+          "Kode simpan rusak: "+(threw?"benar melempar error":"tidak error!")+
+          ", emas "+keepGold+"→"+S.gold);
+      })();
+      (function(){
+        S.gold=4321;const keepGold=S.gold;
+        slotSave(0);
+        S.gold=keepGold+111;
+        slotLoad(0);
+        const ok=S.gold===keepGold;
+        add("存檔","slot-roundtrip",ok?"pass":"fail",
+          "存檔位1實測：存檔後改金+"+111+"再讀檔，金="+S.gold+
+          (ok?"（正確還原）":"（還原失敗，期望"+keepGold+"）"),
+          "Slot 1: setelah simpan ubah emas +111 lalu muat, emas="+S.gold);
+      })();
+      (function(){
+        closeModal();newGame();
+        const tx=visibleText($("modalBox"));
+        const warn=/消失|清除|覆蓋|hilang|dihapus/.test(tx);
+        const hasCancel=[...$("modalBox").querySelectorAll("button")]
+          .some(b=>/唔好|返去|Tidak|kembali/.test(b.textContent||""));
+        closeModal();
+        add("存檔","new-game-warning",(warn&&hasCancel)?"pass":"fail",
+          "開新遊戲實測：覆蓋警告="+(warn?"有（「"+tx.slice(0,60)+"…」）":"冇！")+
+          " 取消掣="+(hasCancel?"有":"冇！")+"（冇撳確認，進度冇郁）",
+          "Permainan baru: peringatan timpa="+(warn?"ada":"tidak ada!")+
+          " tombol batal="+(hasCancel?"ada":"tidak ada!"));
+      })();
+    }catch(err){
+      add("診斷","diag-crash","fail",
+        "診斷中途出錯（已嘗試還原）："+String(err&&err.message||err).slice(0,160),
+        "Diagnostik error di tengah: "+String(err&&err.message||err).slice(0,160));
+    }finally{
+      /* ---- 還原玩家現況 ---- */
+      try{
+        if(origSnap)deserialize(origSnap);
+        if(origExtra){
+          S.started=origExtra.started;S.paused=origExtra.paused;
+          S.speed=normalizeSpeed(origExtra.speed);S.flowFix=origExtra.flowFix;
+          S.saveSnapshot=origExtra.saveSnapshot;
+          policyPending=origExtra.policyPending;
+          autoSaveSnap=origExtra.autoSaveSnap;
+          autoSaveMeta=origExtra.autoSaveMeta;
+          origExtra.slots.forEach((s,i)=>{saveSlots[i]=s;});
+          origExtra.residents.forEach(o=>{
+            const r=residents.find(x=>x.name===o.name);if(!r)return;
+            r.expedition=o.expedition;r.garrisonCity=o.garrisonCity;
+            r.restLeft=o.restLeft;r.x=o.x;r.y=o.y;r.hp=o.hp;
+            r.atk=o.atk;r.def=o.def;r.state=o.state;});
+          if(LANG!==origExtra.lang)setLang(origExtra.lang);
+          soundOn=origExtra.soundOn;musicOn=origExtra.musicOn;
+          volume=origExtra.volume;
+          if(typeof pendingCeleb!=="undefined")
+            pendingCeleb=origExtra.pendingCeleb;
+        }
+        if(lsReadable){
+          try{if(origLS==null)
+            localStorage.removeItem("adventureVillageSaveV1");
+            else localStorage.setItem("adventureVillageSaveV1",origLS);}
+          catch(e){}
+        }
+        alchBusy=false;alchLastResult=null;
+        updateHUD();refreshStaticUI();refreshBuildCards();
+        restoreNote=L("診斷後已還原跑之前嘅進度（存檔快照＋語言／聲音／村民出征狀態／存檔位）。",
+          "Setelah diagnostik, kemajuan sebelum uji dipulihkan.");
+      }catch(e){
+        restoreNote=L("⚠️ 診斷後還原出錯："+String(e&&e.message||e).slice(0,120),
+          "⚠️ Pemulihan setelah diagnostik error.");
+      }
+    }
+    const counts={pass:0,fail:0,risk:0,info:0};
+    R.forEach(r=>counts[r.status]=(counts[r.status]||0)+1);
+    const order={fail:0,risk:1,info:2,pass:3};
+    const sorted=R.slice().sort((a,b)=>order[a.status]-order[b.status]);
+    const icon=s=>s==="fail"?"❌":s==="risk"?"⚠️":s==="info"?"ℹ️":"✅";
+    const lines=[
+      L("《冒險村新遊戲》自動診斷報告","Laporan Diagnostik Otomatis"),
+      L("時間：","Waktu: ")+new Date().toLocaleString()+
+        L("　耗時 ","　durasi ")+Math.round(performance.now()-t0)+"ms",
+      L("結果：通過 ","Hasil: lulus ")+counts.pass+
+        L("／失敗 ","/ gagal ")+counts.fail+
+        L("／風險 ","/ risiko ")+counts.risk+
+        L("（共 "," (total ")+R.length+L(" 項）",")"),
+      restoreNote,"",
+      L("— 問題清單（失敗同風險排先）—","— Daftar masalah (gagal & risiko dulu) —")
+    ].concat(sorted.map(r=>icon(r.status)+" ["+r.cat+"/"+r.id+"] "+r.text));
+    lastReport={at:Date.now(),counts:counts,results:R,sorted:sorted,
+      text:lines.join("\n"),restoreNote:restoreNote};
+    return lastReport;
+  }
+
+  function openDiag(){
+    const rep=runDiag();
+    const icon=s=>s==="fail"?"❌":s==="risk"?"⚠️":s==="info"?"ℹ️":"✅";
+    const bg=s=>s==="fail"?"#ffe3e0":s==="risk"?"#fff3d6":"#e9f7e3";
+    const bd=s=>s==="fail"?"#e0483e":s==="risk"?"#e0a52e":"#7ed957";
+    showModal(
+      "<h2>🧪 "+L("自動診斷（邏輯與數值）","Diagnostik Otomatis")+"</h2>"+
+      "<p style='background:#eef6ff;border:2px solid #7ab3e0;border-radius:12px;padding:7px 10px'>"+
+      L("真呼叫現有函數逐項實測，唔係睇表面。跑完已還原你嘅進度。",
+        "Menguji fungsi asli satu per satu. Kemajuanmu dipulihkan setelahnya.")+
+      "<br><b>"+L("通過 ","Lulus ")+rep.counts.pass+"　❌ "+
+      L("失敗 ","Gagal ")+rep.counts.fail+"　⚠️ "+L("風險 ","Risiko ")+
+      rep.counts.risk+L("（共 "," (total ")+rep.results.length+
+      L(" 項）",")")+"</b><br>"+esc(rep.restoreNote)+"</p>"+
+      rep.sorted.map(r=>
+        "<p style='background:"+bg(r.status)+";border:2px solid "+bd(r.status)+
+        ";border-radius:12px;padding:7px 10px;margin:6px 0'>"+icon(r.status)+
+        " <b>["+esc(r.cat)+"/"+esc(r.id)+"]</b> "+esc(r.text)+"</p>").join("")+
+      "<h3 style='margin:12px 0 2px'>📋 "+L("純文字報告（可複製）",
+        "Laporan teks (bisa disalin)")+"</h3>"+
+      '<textarea id="diagReport" readonly style="width:100%;min-height:150px">'+
+      esc(rep.text)+"</textarea>"+
+      '<button class="pbtn" onclick="copyDiagReport()">📋 '+
+      L("複製報告","Salin laporan")+"</button>"+
+      '<button class="pbtn" onclick="downloadDiagReport()">⬇️ '+
+      L("下載報告 .txt","Unduh laporan .txt")+"</button>"+
+      '<button class="pbtn" onclick="openDiag()">🔁 '+
+      L("再跑一次","Jalankan lagi")+"</button>"+
+      '<button class="pbtn" onclick="openGM()">🛠️ '+
+      L("返 GM 面板","Kembali ke panel GM")+"</button>"+
+      '<button class="pbtn" onclick="closeModal()">'+
+      L("關閉","Tutup")+"</button>");
+    const box=$("modalBox");if(box)box.scrollTop=0;
+    try{sfx.card();}catch(e){}
+    return rep;
+  }
+  window.openDiag=openDiag;
+  window.copyDiagReport=function(){
+    const t=$("diagReport");if(!t)return;
+    t.select();
+    if(navigator.clipboard)navigator.clipboard.writeText(t.value);
+    toast(L("📋 診斷報告已複製","📋 Laporan diagnostik disalin"));
+  };
+  window.downloadDiagReport=function(){
+    if(!lastReport)return;
+    const blob=new Blob([lastReport.text],{type:"text/plain"});
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download="冒險村診斷報告.txt";a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  window.__avDiag={run:runDiag,open:openDiag,last:()=>lastReport};
+  /* GM 面板入口（試玩專用，唔入正式流程，唔劇透） */
+  if(typeof openGM==="function"){
+    const _diagOpenGM=openGM;
+    openGM=function(){
+      _diagOpenGM();
+      const box=document.getElementById("modalBox");
+      if(!box||box.querySelector("#avDiagBtn"))return;
+      const d=document.createElement("div");
+      d.innerHTML="<h3 style='margin:12px 0 2px'>🧪 "+
+        L("自動診斷（抓邏輯與數值 Bug）","Diagnostik Otomatis")+"</h3>"+
+        "<p style='background:#eef6ff;border:2px solid #7ab3e0;border-radius:12px;padding:7px 10px'>"+
+        L("一撳跑齊：數值邊界唔扣資源／負數NaN、逐步解鎖唔劇透、別村打怪發展侵略門檻、村民行軍留守帶傷返村復工、存讀檔種子語言設定。出問題清單，可複製下載，跑完還原進度。",
+          "Sekali tekan: batas nilai, buka bertahap, desa lain berburu/berkembang/invasi, mars warga, simpan/muat. Hasil daftar masalah, bisa disalin, kemajuan dipulihkan.")+
+        "</p>"+
+        '<button class="pbtn" id="avDiagBtn" onclick="openDiag()">🧪 '+
+        L("跑自動診斷","Jalankan diagnostik")+"</button>";
+      const firstHead=box.querySelector("h3");
+      if(firstHead)box.insertBefore(d,firstHead);else box.appendChild(d);
+    };
+    window.openGM=openGM;
+  }
+  /* 說明頁最底入口（同 GM 開關一齊，方便重複執行，唔入開局流程） */
+  if(typeof openHelp==="function"){
+    const _diagOpenHelp=openHelp;
+    openHelp=function(){
+      _diagOpenHelp();
+      const box=document.getElementById("modalBox");
+      if(!box||box.querySelector("#avDiagHelpBtn"))return;
+      const b=document.createElement("button");
+      b.id="avDiagHelpBtn";b.className="pbtn";
+      b.textContent="🧪 "+L("自動診斷（試玩檢查，跑完還原進度）",
+        "Diagnostik otomatis (uji coba, kemajuan dipulihkan)");
+      b.addEventListener("click",()=>openDiag());
+      box.appendChild(b);
+    };
+    window.openHelp=openHelp;
+    const hb=document.getElementById("btnHelp");
+    if(hb)hb.onclick=()=>openHelp();
+  }
+})();
+
+
+init();
