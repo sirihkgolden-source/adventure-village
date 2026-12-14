@@ -11,7 +11,7 @@
 html,body{margin:0;height:100%;overflow:hidden}
 body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:#2b2118;color:#3a2a18;
  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));display:flex;flex-direction:column}
-button{font-family:inherit;cursor:pointer;min-height:36px}
+button{font-family:inherit;cursor:pointer;min-height:36px;touch-action:manipulation}
 #topbar{display:flex;align-items:center;gap:6px;padding:4px 8px;background:linear-gradient(#7a4a21,#5d3715);
  color:#fff7e6;box-shadow:0 2px 6px rgba(0,0,0,.4);z-index:30;flex-wrap:wrap}
 .res{display:flex;align-items:center;gap:4px;background:rgba(0,0,0,.28);border:1px solid rgba(255,220,150,.45);
@@ -508,7 +508,8 @@ body,button,input,textarea,select,b,strong,h1,h2,h3,h4{
 .saveStatus.warn{background:#fff3d6;color:#8a5a00;border:2px solid #f0b95e}
 /* 開始掣修復：彈窗可捲、提示唔擋點擊、開始／繼續掣吸底常駐（橫屏唔沉底） */
 .modal{overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
-.modal .pbtn{touch-action:manipulation}
+.modal button,.tbtn,.bcard,.pcard,.listRow,.codexCard,.codexTab{touch-action:manipulation}
+.modal .pbtn{min-height:44px}
 .toast{pointer-events:none}
 #modalBox button[data-start="1"]{position:sticky;bottom:0;z-index:2;min-height:52px;
  font-size:17px;margin-top:10px}
@@ -518,6 +519,127 @@ body,button,input,textarea,select,b,strong,h1,h2,h3,h4{
  .portraitRow img{width:44px;height:44px}
  .portraitRow{margin:4px 0 0}
 }
+
+/* ===== 狀態操作欄移去最下端：貼底 dock，唔遮地圖、唔同存檔掣重疊 =====
+   次序：地圖（填滿）→ 建築卡列（開建造先出現）→ 狀態操作 dock（最下端）。
+   dock 內：第一行日期＋資源＋提示＋加速／暫停／語言／聲音，
+   第二行建造／煉金鍋／圖鑑／任務／玩樂／地區／存檔／合照／說明，掣拉闊好撳。 */
+#wrap{order:1}
+#bottombar{order:2;min-height:0;padding:0;border-top:none;box-shadow:none;background:none}
+#bottombar:has(>#buildCards.open){
+  padding:4px 6px;border-top:3px solid #ffffff;
+  background:linear-gradient(90deg,#ffe3ef,#fff3d6 45%,#d9f6e3);
+  box-shadow:0 -3px 10px rgba(214,83,127,.22)}
+#topbar{order:3;flex-wrap:wrap;overflow:visible;align-items:center;gap:5px;
+  padding:6px 8px calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  border-bottom:none;border-top:3px solid #ffffff;
+  box-shadow:0 -3px 10px rgba(214,83,127,.28)}
+#dateBox,#topbar .res{order:1;min-height:32px}
+#topbar .res{display:inline-flex;align-items:center}
+#hintBar{order:2;flex:1 1 140px;min-width:0;min-height:32px;
+  white-space:normal;line-height:1.3;text-overflow:clip}
+#btnSpeed,#btnPause,#btnLang,#btnSound{order:3}
+#topbar .spacer{display:block;order:4;flex:0 0 100%;height:0;min-width:0}
+#btnBuild,#btnAlchemy,#btnPeople,#btnQuest,#btnPlay,#btnRegion,#btnSave{order:5;flex:1 1 0}
+#btnPhoto,#btnHelp{order:6;flex:0 0 46px}
+#topbar .tbtn{min-height:40px;font-size:13px;padding:4px 8px}
+#panel{top:8px;max-height:calc(100% - 16px)}
+#soundPanel{top:auto;bottom:8px;right:8px}
+/* 事件通知移去上端：目標卡下方一疊（目標→事件膠囊→toast），唔遮底欄唔重疊 */
+#topStack{position:absolute;left:8px;top:8px;z-index:13;display:flex;
+  flex-direction:column;gap:6px;align-items:flex-start;
+  max-width:min(440px,72vw);pointer-events:none}
+#topStack #objective{position:static;pointer-events:auto;max-width:100%}
+#topStack #ticker{position:static;max-width:100%}
+.toast{bottom:auto;top:8px;left:8px;transform:none;text-align:left;
+  max-width:min(440px,72vw);font-size:14px;padding:7px 14px}
+@media (orientation:landscape) and (max-width:1100px){
+  #topStack{max-width:46vw}
+  .toast{max-width:46vw}
+}
+body.portrait #topStack{max-width:58vw}
+body.portrait .toast{bottom:auto;max-width:58vw;font-size:12.5px}
+/* 通知縮細：最多 2 條、細字一行截斷，唔再佔地圖一大截 */
+#topStack{max-width:min(380px,60vw)}
+#ticker{gap:3px}
+.tick{font-size:11px;line-height:1.35;padding:2px 8px;border-radius:999px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.toast{font-size:12.5px;padding:5px 11px;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+@media (orientation:landscape) and (max-width:1100px){
+  #topStack{max-width:40vw}.toast{max-width:40vw}
+  .tick{font-size:10.5px}
+}
+/* 開局前村長改名＋換外觀 */
+#chiefCustom{background:linear-gradient(#ffffff,#fff0f6);border:3px solid #ffb7d1;
+  border-radius:20px;padding:10px 12px;margin:10px 0;color:#5e2a47}
+#chiefCustom h3{margin:0 0 6px;font-size:16px;color:#7a1038}
+.chiefTop{display:flex;gap:12px;align-items:center}
+#chiefPreview{flex:0 0 auto;width:104px;height:118px;border-radius:18px;
+  background:radial-gradient(circle at 50% 30%,#ffffff,#ffe3ef);
+  border:3px solid #ffffff;box-shadow:0 3px 0 rgba(214,83,127,.4)}
+.chiefNameWrap{flex:1;min-width:0}
+.chiefNameWrap label{font-size:13px;font-weight:900;display:block;margin-bottom:4px}
+#chiefName{width:100%;min-height:44px;border:3px solid #ffb7d1;border-radius:999px;
+  padding:6px 14px;font-size:16px;font-weight:900;color:#5e2a47;background:#ffffff}
+.chiefRow{margin-top:8px}
+.chiefRow .chiefLbl{font-size:12.5px;font-weight:900;margin-bottom:4px}
+.chiefOpts{display:flex;flex-wrap:wrap;gap:6px}
+.chiefOpt{min-height:38px;border-radius:999px;border:2.5px solid #f0c98a;
+  background:linear-gradient(#ffffff,#fff3d6);color:#5e2a47;
+  font-size:12.5px;font-weight:900;padding:4px 10px;cursor:pointer}
+.chiefOpt.on{border-color:#e83e7a;background:linear-gradient(#ffe3ef,#ffb7d1);
+  color:#7a1038;box-shadow:0 2px 0 #d6537f}
+.chiefSwatch{width:38px;height:38px;min-height:38px;border-radius:999px;
+  border:3px solid #ffffff;padding:0;cursor:pointer;
+  box-shadow:0 2px 0 rgba(120,60,90,.45)}
+.chiefSwatch.on{border-color:#e83e7a;box-shadow:0 0 0 2px #e83e7a,0 2px 0 #d6537f}
+@media (orientation:landscape) and (max-height:500px){
+  #chiefPreview{width:84px;height:96px}
+  .chiefOpt{min-height:34px;font-size:12px}
+  .chiefSwatch{width:34px;height:34px;min-height:34px}
+}
+@media (min-width:1101px){
+  /* 闊桌面：一行貼底，提示字夾中間自動收縮 */
+  #topbar{flex-wrap:nowrap}
+  #topbar .spacer{display:none}
+  #hintBar{flex:1 1 0}
+  #btnBuild,#btnAlchemy,#btnPeople,#btnQuest,#btnPlay,#btnRegion,#btnSave,
+  #btnPhoto,#btnHelp{flex:0 0 auto}
+  #topbar .tbtn{min-height:38px;font-size:12.5px;padding:3px 7px}
+}
+@media (orientation:landscape) and (max-width:1100px){
+  /* 手機橫屏（844×390）：dock 兩行約 86px，地圖拎返其餘高度 */
+  #topbar{gap:4px;padding:5px 6px calc(5px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #dateBox,#topbar .res{font-size:12px;min-height:30px;padding:2px 7px}
+  #hintBar{font-size:11.5px;min-height:30px;padding:2px 10px}
+  #topbar .tbtn{min-height:38px;font-size:12.5px;padding:3px 7px}
+  #btnPhoto,#btnHelp{flex-basis:42px}
+}
+@media (orientation:portrait){
+  #panel{top:auto;bottom:8px;max-height:62dvh}
+}
+/* 手機直屏：dock 三行——資源一行、主功能一行、工具＋存檔一行，全部掣一眼見晒唔使捲 */
+body.portrait #topbar{flex-wrap:wrap;overflow:visible;gap:5px;
+  padding:6px 6px calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+body.portrait #dateBox{flex:1.5 1 0;justify-content:center;font-size:11px;
+  min-height:30px;padding:2px 3px}
+body.portrait #topbar .res{flex:1 1 0;justify-content:center;font-size:11px;
+  min-height:30px;padding:2px 3px;gap:2px}
+body.portrait #topbar .spacer{order:2}
+body.portrait #btnBuild,body.portrait #btnAlchemy,body.portrait #btnPeople,
+body.portrait #btnQuest,body.portrait #btnPlay,body.portrait #btnRegion{
+  order:3;flex:1 1 15.5%;min-height:44px;font-size:13px;padding:3px 4px}
+.dockBreak{display:none}
+body.portrait .dockBreak{display:block;order:4;flex:0 0 100%;height:0}
+body.portrait #btnSpeed,body.portrait #btnPause,body.portrait #btnPhoto,
+body.portrait #btnLang,body.portrait #btnSound,body.portrait #btnHelp{
+  order:5;flex:1 1 11%;min-height:42px;font-size:12px;padding:2px 3px}
+body.portrait #btnSave{order:5;flex:1.8 1 17%;min-height:42px;font-size:12.5px;padding:2px 4px}
+body.portrait #bottombar{flex-wrap:nowrap;overflow:visible;padding:0}
+body.portrait #bottombar:has(>#buildCards.open){padding:4px 6px}
+body.portrait #buildCards{position:static;left:auto;right:auto;bottom:auto;
+  padding:1px 0 2px;background:none;border-top:none;box-shadow:none}
 </style>
 </head>
 <body>
@@ -563,7 +685,7 @@ body,button,input,textarea,select,b,strong,h1,h2,h3,h4{
   </div>
 </div>
 <div id="bottombar">
-  <div id="hintBar">村長，撳「建造」揀建築，再點發光地塊起樓。點居民可以傾偈，拖動畫面睇全村。</div>
+  <div id="hintBar">撳「建造」起樓，點居民傾偈，拖動／雙指縮放睇全村。</div>
   <div id="buildCards"></div>
 </div>
 <div class="toast" id="toast"></div>
@@ -2276,7 +2398,7 @@ hint:["冒險者有錢就會自動買勁啲嘅裝備，村庫就會有收入。"
 {desc:"升到二星（人氣＋建築數量＋特徵種類）",check:()=>S.star>=2,reward:[200,3],
 hint:["點左上目標卡睇升星條件。起唔同特徵嘅建築（美食、勇武、療癒…）先升得快。","Ketuk kartu tujuan di kiri atas untuk syarat naik bintang. Bangun gedung dengan ciri berbeda agar cepat naik."]},
 {desc:"用煉金鍋熔煉 1 次（5 材料換元素）",check:()=>S.synths>=1,prog:()=>[Math.min(S.synths,1),1],reward:[100,1],
-hint:["撳上面「煉金鍋」，揀想要嘅元素熔煉。材料由拾荒者搬返嚟。","Tekan Alkimia di atas, pilih elemen yang diinginkan untuk dilebur. Bahan dibawa pemulung."]},
+hint:["撳下面「煉金鍋」，揀想要嘅元素熔煉。材料由拾荒者搬返嚟。","Tekan Alkimia di bawah, pilih elemen yang diinginkan untuk dilebur. Bahan dibawa pemulung."]},
 {desc:"起武館或鐵匠鋪（二星解鎖）",check:()=>hasBuilding("dojo")||hasBuilding("smith"),reward:[150,2],
 hint:["武館訓練升級；鐵匠鋪收材料兼修理裝備。起喺武器店附近，之後合體用得著。","Dojo untuk latihan naik level; Pandai Besi menerima bahan dan memperbaiki perlengkapan. Bangun dekat Toko Senjata untuk gabungan nanti."]},
 {desc:"煉金鍋累計使用 4 次，合成裝備賺錢",check:()=>S.synths>=4,prog:()=>[Math.min(S.synths,4),4],reward:[180,2],
@@ -2902,8 +3024,8 @@ function refreshStaticUI(){
   $("btnSpeed").textContent="▶ "+S.speed+L("倍","x");
   if(!$("buildCards").classList.contains("open"))
     $("hintBar").textContent=L(
-     "村長，撳「建造」揀建築，再點發光地塊起樓。點居民傾偈，單指拖動、雙指縮放睇全村。",
-"Kepala Desa, tekan Bangun, pilih bangunan, ketuk lahan bercahaya. Ketuk warga untuk ngobrol, geser satu jari dan cubit dua jari untuk zoom.");
+     "撳「建造」起樓，點居民傾偈，拖動／雙指縮放睇全村。",
+"Tekan Bangun untuk membangun, ketuk warga untuk ngobrol, geser/cubit untuk zoom.");
 }
 function setLang(lang){
   LANG=lang;
@@ -3392,10 +3514,10 @@ function checkRegionUnlock(announce){
   if(S.star>=5&&S.year>=2){
     S.regionUnlocked=true;ensureSnowLocals();setEvent("snowUnlock");
     sfx.festival();sfx.cheer();addPop(5);
-    log(L("🗻✨ 五星城鎮名聲傳到雪山！雪山溫泉村正式開放，撳上面「🗻 雪山」帶核心同伴過去探險啦！人氣＋5",
-      "🗻✨ Nama kota bintang lima sampai ke gunung salju! Desa Air Panas Gunung Salju resmi dibuka, tekan “🗻 Salju” di atas untuk membawa teman inti bertualang! Popularitas +5"));
-    toast(L("🗻 雪山溫泉村解鎖！撳上面「🗻 雪山」出發",
-      "🗻 Desa Gunung Salju terbuka! Tekan “🗻 Salju” di atas untuk berangkat"),5200);
+    log(L("🗻✨ 五星城鎮名聲傳到雪山！雪山溫泉村正式開放，撳下面「🗻 雪山」帶核心同伴過去探險啦！人氣＋5",
+      "🗻✨ Nama kota bintang lima sampai ke gunung salju! Desa Air Panas Gunung Salju resmi dibuka, tekan “🗻 Salju” di bawah untuk membawa teman inti bertualang! Popularitas +5"));
+    toast(L("🗻 雪山溫泉村解鎖！撳下面「🗻 雪山」出發",
+      "🗻 Desa Gunung Salju terbuka! Tekan “🗻 Salju” di bawah untuk berangkat"),5200);
     if(announce&&S.started&&!modalOpen&&!policyPending){
       showModal(L("<h2>🗻 雪山溫泉村開放！</h2>","<h2>🗻 Desa Air Panas Gunung Salju Dibuka!</h2>")+
        "<p>"+L("五星冒險城鎮嘅名聲傳遍四方，雪山溫泉村嘅雪乃寫信嚟邀請村長：溫泉、冰雕茶屋、雪兔霜狼，同埋傳說中嘅雪人王，都等緊你哋。",
@@ -3403,8 +3525,8 @@ function checkRegionUnlock(announce){
        "<p><span class='who'>"+dn("阿炮")+"：</span>"+
        L("雪山溫泉！村長，我連泳褲都準備好啦……咩？要打雪怪先？咁我帶多件褸。",
          "Air panas gunung salju! Kepala Desa, celana renangku sudah siap... Apa? Harus melawan monster salju dulu? Kalau begitu kubawa jaket ekstra.")+"</p>"+
-       "<p>"+L("撳上面「🗻 雪山」就會帶核心 5 同伴過去；雪山有新建築、新怪物、新材料同新居民。隨時可以返嚟冒險村。",
-         "Tekan “🗻 Salju” di atas untuk membawa 5 teman inti ke sana; ada bangunan, monster, bahan, dan warga baru. Kapan pun bisa kembali ke Desa Petualangan.")+"</p>"+
+       "<p>"+L("撳下面「🗻 雪山」就會帶核心 5 同伴過去；雪山有新建築、新怪物、新材料同新居民。隨時可以返嚟冒險村。",
+         "Tekan “🗻 Salju” di bawah untuk membawa 5 teman inti ke sana; ada bangunan, monster, bahan, dan warga baru. Kapan pun bisa kembali ke Desa Petualangan.")+"</p>"+
        '<button class="pbtn" onclick="closeModal();travelTo(\'snow\')">'+
        L("🗻 即刻出發去雪山！","🗻 Berangkat ke gunung salju sekarang!")+"</button>"+
        '<button class="pbtn" onclick="closeModal()">'+L("遲啲先，繼續經營","Nanti saja, lanjut mengelola")+"</button>");
@@ -8108,8 +8230,8 @@ b.title=bDesc(type);
 b.onclick=()=>{
 if(lockedStar){toast(L(bName(type)+" 要 "+def.star+" 星先解鎖。",
 bName(type)+" terbuka di bintang "+def.star+"."));sfx.boing();return;}
-if(lockedSpecial){toast(L(bName(type)+" 要用煉金鍋合成藍圖先起得。撳上面「煉金鍋」。",
-bName(type)+" butuh cetak biru dari kuali alkimia. Tekan Alkimia di atas."));sfx.boing();return;}
+if(lockedSpecial){toast(L(bName(type)+" 要用煉金鍋合成藍圖先起得。撳下面「煉金鍋」。",
+bName(type)+" butuh cetak biru dari kuali alkimia. Tekan Alkimia di bawah."));sfx.boing();return;}
 if(alreadySpecial){toast(L(bName(type)+" 已經起咗啦。",bName(type)+" sudah dibangun."));return;}
 buildSel=buildSel===type?null:type;sfx.pop();
 $("hintBar").textContent=buildSel?
@@ -10118,8 +10240,8 @@ function openQuests(){
      "🌸Feb Festival Bunga Semi・🏮Mei Pasar Malam・🍂Agu Festival Panen・❄️Nov Perayaan Salju (hari ke-2 tiap bulan itu, seharian): stan alun-alun, pakaian festival, dialog khusus, kembang api malam, pemasukan stan, dan koin festival (terkumpul "+(S.festivalTokens||0)+").")+"</p>"+
    "<h2 style='margin-top:14px'>🗻 "+L("雪山溫泉村","Desa Air Panas Gunung Salju")+"</h2><p>"+
    (S.regionUnlocked
-     ?L("已開放！撳上面「🗻 雪山／🏘️ 回村」帶核心 5 同伴來回。雪山有雪山溫泉館、雪屋旅館、雪具店、冰雕茶屋，雪兔、冰精靈、霜狼、小雪怪同雪人王，新材料雪晶、霜毛、溫泉鹽。",
-       "Sudah dibuka! Tekan Salju/Pulang di atas untuk membawa 5 teman inti. Ada pemandian air panas, rumah salju, toko perlengkapan salju, kedai teh es, kelinci salju, peri es, serigala embun, yeti, Raja Manusia Salju, dan bahan baru kristal salju, bulu embun, garam air panas.")
+     ?L("已開放！撳下面「🗻 雪山／🏘️ 回村」帶核心 5 同伴來回。雪山有雪山溫泉館、雪屋旅館、雪具店、冰雕茶屋，雪兔、冰精靈、霜狼、小雪怪同雪人王，新材料雪晶、霜毛、溫泉鹽。",
+       "Sudah dibuka! Tekan Salju/Pulang di bawah untuk membawa 5 teman inti. Ada pemandian air panas, rumah salju, toko perlengkapan salju, kedai teh es, kelinci salju, peri es, serigala embun, yeti, Raja Manusia Salju, dan bahan baru kristal salju, bulu embun, garam air panas.")
      :L("五星＋第二年開放（而家 ★"+S.star+"・第"+S.year+"年）。雪山有新建築、新怪物、新材料同新居民，核心同伴可以帶過去。",
        "Terbuka di bintang lima + tahun kedua (sekarang ★"+S.star+"・tahun "+S.year+"). Ada bangunan, monster, bahan, dan warga baru; teman inti bisa dibawa ke sana."))+"</p>"+
    snowQuestHtml()+
@@ -10162,8 +10284,8 @@ function openHelp(){
    L("點「圖鑑」分居民／同伴同怪物／敵人兩頁：怪物頁有 Q 版大圖、性格、出沒地區、強弱、弱點（武器元素詞綴對中弱點會增傷）、掉落、馴服友好度同擊敗記錄，未遇到嘅係剪影問號，集齊全部種類有獎勵。點 📸 影全村合照；點 🔊 調音量、靜音同音樂。",
      "Tekan Buku untuk dua halaman Warga/Teman dan Monster/Musuh: halaman monster berisi gambar chibi besar, sifat, daerah muncul, kekuatan, titik lemah (afiks elemen senjata yang cocok menambah kerusakan), jatuhan, keramahan jinakan, dan catatan kemenangan; yang belum ditemui tampil sebagai siluet tanda tanya, melengkapi semua jenis berhadiah. Tekan 📸 untuk foto bersama; tekan 🔊 untuk volume, bisu, dan musik.")+"</p>"+
    "<p><b>"+L("後期內容：","Konten akhir: ")+"</b>"+
-   L("人氣高會有流浪冒險者敲門加入（要住房，旅館升級加床位，人口有上限）；四季慶典喺 2/5/8/11 月第 2 日舉行，有攤檔、換裝、煙花同紀念幣；建築 Lv.2/Lv.3 外觀會變招牌燈籠旗幟；五星加第二年開放雪山溫泉村，撳上面「🗻 雪山」帶核心同伴過去，有新建築、雪怪、新材料同新居民。",
-     "Popularitas tinggi menarik petualang pengembara bergabung (butuh perumahan; tingkatkan penginapan untuk tempat tidur; populasi terbatas); festival empat musim pada hari ke-2 bulan Feb/Mei/Agu/Nov dengan stan, pakaian, kembang api, dan koin; bangunan Lv.2/Lv.3 berubah tampilan dengan papan, lampion, bendera; bintang lima + tahun kedua membuka Desa Gunung Salju, tekan Salju di atas untuk membawa teman inti, ada bangunan, monster salju, bahan, dan warga baru.")+"</p>"+
+   L("人氣高會有流浪冒險者敲門加入（要住房，旅館升級加床位，人口有上限）；四季慶典喺 2/5/8/11 月第 2 日舉行，有攤檔、換裝、煙花同紀念幣；建築 Lv.2/Lv.3 外觀會變招牌燈籠旗幟；五星加第二年開放雪山溫泉村，撳下面「🗻 雪山」帶核心同伴過去，有新建築、雪怪、新材料同新居民。",
+     "Popularitas tinggi menarik petualang pengembara bergabung (butuh perumahan; tingkatkan penginapan untuk tempat tidur; populasi terbatas); festival empat musim pada hari ke-2 bulan Feb/Mei/Agu/Nov dengan stan, pakaian, kembang api, dan koin; bangunan Lv.2/Lv.3 berubah tampilan dengan papan, lampion, bendera; bintang lima + tahun kedua membuka Desa Gunung Salju, tekan Salju di bawah untuk membawa teman inti, ada bangunan, monster salju, bahan, dan warga baru.")+"</p>"+
    "<p><b>"+L("雪山任務鏈／家庭／成就：","Rantai misi salju/Keluarga/Pencapaian: ")+"</b>"+
    L("雪山開放後去「任務」頁做專屬任務鏈：溫泉源頭、雪人王和解或擊敗分支、雪乃阿滑老松個人任務、核心 5 雪山深談，獎勵連動煉金同建築。慶典紀念幣去圖鑑「收藏／成就」兌換限定裝備、居民換裝同村莊地標。居民會拍拖、結婚（婚禮合照）、生小朋友，個性遺傳父母加隨機，長大加入冒險，人口有上限。成就分經營、戰鬥、收集、關係、慶典，解鎖有獎勵同稱號。第二年市政牌新增雪山、慶典、住房、家庭牌，真改變規則。",
      "Setelah gunung salju terbuka, lakukan rantai misi khusus di halaman Misi: sumber air panas, cabang damai atau kalahkan Raja Manusia Salju, misi pribadi Yukino/A-Hua/Lao Song, ngobrol salju 5 teman inti, hadiah terhubung alkimia dan bangunan. Tukar koin festival di halaman Koleksi/Pencapaian untuk perlengkapan terbatas, pakaian warga, dan tengara desa. Warga pacaran, menikah (foto pernikahan), punya anak dengan sifat warisan orang tua plus acak, tumbuh dan ikut bertualang, populasi terbatas. Pencapaian dibagi pengelolaan, pertarungan, koleksi, hubungan, festival, berhadiah dan bergelar. Kartu kebijakan tahun kedua menambah salju, festival, perumahan, keluarga, benar-benar mengubah aturan.")+"</p>"+
@@ -12393,8 +12515,8 @@ function r5Daily(){
     ensureSeaLocals();
     if(!S.r5.announced&&S.started){
       S.r5.announced=true;
-      toast(L("⛵ 海邊漁村正式開放！撳上面地區掣帶核心同伴出發。",
-        "⛵ Desa Nelayan resmi dibuka! Tekan tombol daerah di atas untuk berangkat bersama teman inti."),5200);
+      toast(L("⛵ 海邊漁村正式開放！撳下面地區掣帶核心同伴出發。",
+        "⛵ Desa Nelayan resmi dibuka! Tekan tombol daerah di bawah untuk berangkat bersama teman inti."),5200);
       log(L("⛵ 海邊漁村正式開放：沙灘、碼頭、燈塔、海鮮市場，漁民同伴阿潮、阿貝、老船長等緊村長！",
         "⛵ Desa Nelayan resmi dibuka: pantai, dermaga, mercusuar, pasar seafood, teman nelayan A-Chao, A-Bei, dan Kapten Tua menunggu Kepala Desa!"));
     }
@@ -12501,8 +12623,8 @@ openHelp=function(){_r5OpenHelp();
   const box=$("modalBox");if(!box)return;
   const p=document.createElement("p");
   p.innerHTML="<b>"+L("海邊漁村：","Desa Nelayan: ")+"</b>"+
-   L("船塢任務鏈完成後，撳上面地區掣揀「海邊漁村」帶核心 5 出發。漁村有沙灘海浪、碼頭漁船、燈塔、海鮮市場、貝殼珊瑚，新建築（海鮮市場／燈塔旅館／船具店／沙灘茶座）、漁民同伴同海怪 Boss。「玩樂」頁有料理大賽（居民用農場釣魚材料參賽，評判講評，正式賽贏紀念幣同稱號）；迷宮每層換主題（冰窟／熔岩／森林／遺跡）機關 Boss 同獎勵都唔同；本村、雪山、漁村三地貿易每日結算，有上限同運費，唔會金錢膨脹。全部進度存檔，繁中／印尼文同步。",
-     "Setelah rantai misi dermaga selesai, tekan tombol daerah di atas dan pilih Desa Nelayan untuk berangkat bersama 5 teman inti. Ada pantai dan ombak, dermaga dan perahu, mercusuar, pasar seafood, kerang, karang, bangunan baru (pasar seafood/penginapan mercusuar/toko kapal/kafe pantai), teman nelayan, dan Boss monster laut. Halaman Hiburan ada lomba masak (warga memakai bahan ladang dan ikan, juri berkomentar, lomba resmi berhadiah koin dan gelar); labirin berganti tema tiap lantai (es/lava/hutan/reruntuhan) dengan mekanisme, Boss, dan hadiah berbeda; dagang tiga daerah dihitung tiap hari dengan batas dan ongkos, tidak inflasi. Semua kemajuan tersimpan, dwibahasa.");
+   L("船塢任務鏈完成後，撳下面地區掣揀「海邊漁村」帶核心 5 出發。漁村有沙灘海浪、碼頭漁船、燈塔、海鮮市場、貝殼珊瑚，新建築（海鮮市場／燈塔旅館／船具店／沙灘茶座）、漁民同伴同海怪 Boss。「玩樂」頁有料理大賽（居民用農場釣魚材料參賽，評判講評，正式賽贏紀念幣同稱號）；迷宮每層換主題（冰窟／熔岩／森林／遺跡）機關 Boss 同獎勵都唔同；本村、雪山、漁村三地貿易每日結算，有上限同運費，唔會金錢膨脹。全部進度存檔，繁中／印尼文同步。",
+     "Setelah rantai misi dermaga selesai, tekan tombol daerah di bawah dan pilih Desa Nelayan untuk berangkat bersama 5 teman inti. Ada pantai dan ombak, dermaga dan perahu, mercusuar, pasar seafood, kerang, karang, bangunan baru (pasar seafood/penginapan mercusuar/toko kapal/kafe pantai), teman nelayan, dan Boss monster laut. Halaman Hiburan ada lomba masak (warga memakai bahan ladang dan ikan, juri berkomentar, lomba resmi berhadiah koin dan gelar); labirin berganti tema tiap lantai (es/lava/hutan/reruntuhan) dengan mekanisme, Boss, dan hadiah berbeda; dagang tiga daerah dihitung tiap hari dengan batas dan ongkos, tidak inflasi. Semua kemajuan tersimpan, dwibahasa.");
   box.appendChild(p);
 };
 
@@ -13945,7 +14067,7 @@ function r7Daily(){
     ensureSkyLocals();
     if(!S.r7.announced&&S.started){
       S.r7.announced=true;
-      toast(L("☁️ 天空島正式開放！撳上面地區掣帶核心同伴飛上去。","☁️ Pulau Langit resmi dibuka! Tekan tombol daerah di atas untuk terbang bersama teman inti."),5600);
+      toast(L("☁️ 天空島正式開放！撳下面地區掣帶核心同伴飛上去。","☁️ Pulau Langit resmi dibuka! Tekan tombol daerah di bawah untuk terbang bersama teman inti."),5600);
       log(L("☁️✨ 第四年飛艇抵達！天空島正式開放：浮島、雲海、彩虹橋、風車、星空觀測站、飛艇碼頭，飛行員阿雲、星兒、老風等緊村長！四地貿易連通。",
             "☁️✨ Kapal udara tahun keempat tiba! Pulau Langit resmi dibuka: pulau terapung, lautan awan, jembatan pelangi, kincir angin, observatorium bintang, dermaga kapal udara; pilot A-Yun, Xing'er, dan Pak Feng menunggu Kepala Desa! Dagang empat daerah terhubung."));
       sfx.festival();sfx.cheer();
@@ -13955,8 +14077,8 @@ function r7Daily(){
            "Setelah peta rute selesai, kapal udara akhirnya menemukan Pulau Langit. Pilot A-Yun mendarat di alun-alun, Xing'er menabur pasir bintang, Pak Feng tersenyum: “Kepala Desa, empat daerah terhubung.”")+"</p>"+
          "<p><span class='who'>"+dn("阿炮")+"：</span>"+
          L("飛艇！雲海！我暈高……但我唔會錯過，俾我個嘔吐袋先。","Kapal udara! Lautan awan! Aku takut tinggi… tapi tidak akan kulewatkan, beri aku kantong muntah dulu.")+"</p>"+
-         "<p>"+L("撳上面地區掣揀「天空島」就會帶核心 5 同伴飛上去；天空島有新建築、新怪物、新材料同新居民。隨時可以飛返冒險村。",
-           "Tekan tombol daerah di atas dan pilih Pulau Langit untuk terbang bersama 5 teman inti; ada bangunan, monster, bahan, dan warga baru. Kapan pun bisa terbang kembali.")+"</p>"+
+         "<p>"+L("撳下面地區掣揀「天空島」就會帶核心 5 同伴飛上去；天空島有新建築、新怪物、新材料同新居民。隨時可以飛返冒險村。",
+           "Tekan tombol daerah di bawah dan pilih Pulau Langit untuk terbang bersama 5 teman inti; ada bangunan, monster, bahan, dan warga baru. Kapan pun bisa terbang kembali.")+"</p>"+
          '<button class="pbtn" onclick="closeModal();travelTo(\'sky\')">'+
          L("☁️ 即刻飛去天空島！","☁️ Terbang ke Pulau Langit sekarang!")+"</button>"+
          '<button class="pbtn" onclick="closeModal()">'+L("遲啲先，繼續經營","Nanti saja, lanjut mengelola")+"</button>");
@@ -14083,7 +14205,7 @@ openHelp=function(){
   const box=$("modalBox");if(!box)return;
   const p=document.createElement("p");
   p.innerHTML="<b>"+L("天空島／第二代：","Pulau Langit/Generasi Kedua: ")+"</b>"+
-   L("第四年＋航線圖完成後，撳上面地區掣揀「天空島」帶核心 5 飛上去。天空島有浮島雲海、彩虹橋、風車、星空觀測站、飛艇碼頭，新建築（雲端旅館／星空觀測站／風車工坊／彩虹茶座）、飛行員同伴同天空怪 Boss；「玩樂」頁有星空慶典（每季主辦）同風車工坊鍛造天空裝備；四地飛艇貿易每日結算有上限同燃料成本。「玩樂・第二代」有繼承稱號任務、師徒試煉同家族慶典。市政牌新增龍舟祭月（4–6月季節限定，全程正式賽）同天空慶典月／飛艇貿易線／天空島旅遊推廣（第四年限定）。全部進度存檔，繁中／印尼文同步。",
+   L("第四年＋航線圖完成後，撳下面地區掣揀「天空島」帶核心 5 飛上去。天空島有浮島雲海、彩虹橋、風車、星空觀測站、飛艇碼頭，新建築（雲端旅館／星空觀測站／風車工坊／彩虹茶座）、飛行員同伴同天空怪 Boss；「玩樂」頁有星空慶典（每季主辦）同風車工坊鍛造天空裝備；四地飛艇貿易每日結算有上限同燃料成本。「玩樂・第二代」有繼承稱號任務、師徒試煉同家族慶典。市政牌新增龍舟祭月（4–6月季節限定，全程正式賽）同天空慶典月／飛艇貿易線／天空島旅遊推廣（第四年限定）。全部進度存檔，繁中／印尼文同步。",
      "Setelah tahun keempat + peta rute selesai, tekan tombol daerah dan pilih Pulau Langit untuk terbang bersama 5 teman inti. Ada pulau terapung, lautan awan, jembatan pelangi, kincir angin, observatorium bintang, dermaga kapal udara, bangunan baru (Penginapan Awan/Observatorium/Bengkel Kincir/Kafe Pelangi), teman pilot, dan Boss monster langit; halaman Hiburan ada Festival Bintang (tiap musim) dan tempa perlengkapan langit; dagang kapal udara empat daerah ada batas dan biaya bahan bakar. Hiburan・Generasi 2 ada misi gelar warisan, ujian guru-murid, dan Festival Keluarga. Kartu kebijakan baru: Bulan Perahu Naga (musim April–Juni, semua lomba resmi) dan Bulan Festival Langit/Jalur Kapal Udara/Promosi Wisata Pulau Langit (tahun keempat). Semua kemajuan tersimpan, dwibahasa.");
   box.appendChild(p);
 };
@@ -15738,7 +15860,7 @@ function r9Daily(){
     ensureDeepLocals();
     if(!S.r9.announced&&S.started){
       S.r9.announced=true;
-      toast(L("🐉 海底龍宮正式開放！撳上面地區掣帶核心同伴潛落去。","🐉 Istana Naga Bawah Laut resmi dibuka! Tekan tombol daerah di atas untuk menyelam bersama teman inti."),5600);
+      toast(L("🐉 海底龍宮正式開放！撳下面地區掣帶核心同伴潛落去。","🐉 Istana Naga Bawah Laut resmi dibuka! Tekan tombol daerah di bawah untuk menyelam bersama teman inti."),5600);
       log(L("🐉✨ 第五年潮汐船抵達！海底龍宮正式開放：珊瑚宮殿、珍珠燈、氣泡魚群、海草、龍宮大門，龍女、珊瑚、老蝦等緊村長！五地貿易連通。",
             "🐉✨ Kapal pasang surut tahun kelima tiba! Istana Naga Bawah Laut resmi dibuka: istana karang, lampu mutiara, gelembung dan kawanan ikan, rumput laut, gerbang Istana Naga; Putri Naga, Shanhu, dan Pak Udang menunggu Kepala Desa! Dagang lima daerah terhubung."));
       sfx.festival();sfx.cheer();
@@ -15748,8 +15870,8 @@ function r9Daily(){
            "Setelah peta rute Istana Naga selesai, kapal pasang surut akhirnya menemukan Istana Naga. Putri Naga menyambut di bawah lampu mutiara, Shanhu menabur mutiara, Pak Udang tersenyum: “Kepala Desa, lima daerah terhubung.”")+"</p>"+
          "<p><span class='who'>"+dn("阿炮")+"：</span>"+
          L("潛水！龍宮！我暈船暈高……但我唔會錯過，俾我個氧氣筒先。","Menyelam! Istana Naga! Aku mabuk laut dan takut tinggi… tapi tidak akan kulewatkan, beri aku tabung oksigen dulu.")+"</p>"+
-         "<p>"+L("撳上面地區掣揀「海底龍宮」就會帶核心 5 同伴潛落去；龍宮有新建築、新怪物、新材料同新居民。隨時可以返嚟冒險村。",
-           "Tekan tombol daerah di atas dan pilih Istana Naga untuk menyelam bersama 5 teman inti; ada bangunan, monster, bahan, dan warga baru. Kapan pun bisa kembali.")+"</p>"+
+         "<p>"+L("撳下面地區掣揀「海底龍宮」就會帶核心 5 同伴潛落去；龍宮有新建築、新怪物、新材料同新居民。隨時可以返嚟冒險村。",
+           "Tekan tombol daerah di bawah dan pilih Istana Naga untuk menyelam bersama 5 teman inti; ada bangunan, monster, bahan, dan warga baru. Kapan pun bisa kembali.")+"</p>"+
          '<button class="pbtn" onclick="closeModal();travelTo(\'deep\')">'+
          L("🐉 即刻潛去海底龍宮！","🐉 Menyelam ke Istana Naga sekarang!")+"</button>"+
          '<button class="pbtn" onclick="closeModal()">'+L("遲啲先，繼續經營","Nanti saja, lanjut mengelola")+"</button>");
@@ -15882,7 +16004,7 @@ openHelp=function(){
   const box=$("modalBox");if(!box)return;
   const p=document.createElement("p");
   p.innerHTML="<b>"+L("海底龍宮：","Istana Naga Bawah Laut: ")+"</b>"+
-   L("第五年＋龍宮航線圖完成後，撳上面地區掣揀「海底龍宮」帶核心 5 潛落去。龍宮有珊瑚宮殿、珍珠燈、氣泡魚群、海草、龍宮大門，新建築（龍宮驛館／珍珠殿／珊瑚工坊／潮汐茶座）、龍女同伴同深海怪 Boss；「玩樂」頁有潮汐祭（每季主辦）、珍珠收集（每日一次）、珊瑚工坊鍛造龍宮裝備同龍宮任務鏈（珍珠→守衛→深談→潮汐祭→龍王和解或挑戰分支，唔會卡死）；五地潮汐貿易每日結算有上限同船費成本。市政牌新增潮汐祭月／龍宮貿易線／龍宮旅遊推廣（第五年限定）。全部進度存檔，繁中／印尼文同步。",
+   L("第五年＋龍宮航線圖完成後，撳下面地區掣揀「海底龍宮」帶核心 5 潛落去。龍宮有珊瑚宮殿、珍珠燈、氣泡魚群、海草、龍宮大門，新建築（龍宮驛館／珍珠殿／珊瑚工坊／潮汐茶座）、龍女同伴同深海怪 Boss；「玩樂」頁有潮汐祭（每季主辦）、珍珠收集（每日一次）、珊瑚工坊鍛造龍宮裝備同龍宮任務鏈（珍珠→守衛→深談→潮汐祭→龍王和解或挑戰分支，唔會卡死）；五地潮汐貿易每日結算有上限同船費成本。市政牌新增潮汐祭月／龍宮貿易線／龍宮旅遊推廣（第五年限定）。全部進度存檔，繁中／印尼文同步。",
      "Setelah tahun kelima + peta rute Istana Naga selesai, tekan tombol daerah dan pilih Istana Naga untuk menyelam bersama 5 teman inti. Ada istana karang, lampu mutiara, gelembung dan kawanan ikan, rumput laut, gerbang Istana Naga, bangunan baru (Penginapan Istana Naga/Aula Mutiara/Bengkel Karang/Kafe Pasang Surut), teman Putri Naga, dan Boss monster laut dalam; halaman Hiburan ada Festival Pasang Surut (tiap musim), koleksi mutiara (sekali per hari), tempa perlengkapan Istana Naga, dan rantai misi Istana Naga (mutiara→penjaga→ngobrol→festival→berdamai atau menantang Raja Naga, tidak macet); dagang pasang surut lima daerah ada batas dan ongkos kapal. Kartu kebijakan baru: Bulan Festival Pasang Surut/Jalur Dagang Istana Naga/Promosi Wisata Istana Naga (tahun kelima). Semua kemajuan tersimpan, dwibahasa.");
   box.appendChild(p);
 };
@@ -17256,7 +17378,7 @@ function r11Daily(){
     ensureVolcanoLocals();
     if(!S.r11.announced&&S.started){
       S.r11.announced=true;
-      toast(L("🌋 火山島正式開放！撳上面地區掣帶核心同伴登島。","🌋 Pulau Gunung Berapi resmi dibuka! Tekan tombol daerah di atas untuk naik bersama teman inti."),5600);
+      toast(L("🌋 火山島正式開放！撳下面地區掣帶核心同伴登島。","🌋 Pulau Gunung Berapi resmi dibuka! Tekan tombol daerah di bawah untuk naik bersama teman inti."),5600);
       log(L("🌋✨ 第六年熔岩船抵達！火山島正式開放：熔岩河、黑曜石、火山溫泉、火山灰花、鍛造工坊，阿熔、灰花、老爐等緊村長！六地貿易連通。",
             "🌋✨ Kapal lava tahun keenam tiba! Pulau Gunung Berapi resmi dibuka: sungai lava, obsidian, air panas, bunga abu, bengkel tempa; A-Rong, Huihua, dan Pak Tungku menunggu Kepala Desa! Dagang enam daerah terhubung."));
       sfx.festival();sfx.cheer();
@@ -17266,8 +17388,8 @@ function r11Daily(){
            "Setelah peta rute lava selesai, kapal lava akhirnya menemukan pulau gunung berapi. A-Rong menyambut di bawah lampu lava, Huihua menabur bunga abu, Pak Tungku tersenyum: “Kepala Desa, enam daerah terhubung.”")+"</p>"+
          "<p><span class='who'>"+dn("阿炮")+"：</span>"+
          L("登火山！熔岩河！我暈船暈高潛水……但我唔會錯過，俾我套耐熱裝備先。","Mendaki gunung berapi! Sungai lava! Aku mabuk laut, takut tinggi, menyelam… tapi tidak akan kulewatkan, beri aku perlengkapan tahan panas dulu.")+"</p>"+
-         "<p>"+L("撳上面地區掣揀「火山島」就會帶核心 5 同伴登島；火山島有新建築、新怪物、新材料同新居民。隨時可以返嚟冒險村。",
-           "Tekan tombol daerah di atas dan pilih Pulau Gunung Berapi untuk naik bersama 5 teman inti; ada bangunan, monster, bahan, dan warga baru. Kapan pun bisa kembali.")+"</p>"+
+         "<p>"+L("撳下面地區掣揀「火山島」就會帶核心 5 同伴登島；火山島有新建築、新怪物、新材料同新居民。隨時可以返嚟冒險村。",
+           "Tekan tombol daerah di bawah dan pilih Pulau Gunung Berapi untuk naik bersama 5 teman inti; ada bangunan, monster, bahan, dan warga baru. Kapan pun bisa kembali.")+"</p>"+
          '<button class="pbtn" onclick="closeModal();travelTo(\'volcano\')">'+
          L("🌋 即刻登上火山島！","🌋 Naik ke pulau gunung berapi sekarang!")+"</button>"+
          '<button class="pbtn" onclick="closeModal()">'+L("遲啲先，繼續經營","Nanti saja, lanjut mengelola")+"</button>");
@@ -17397,7 +17519,7 @@ openHelp=function(){
   const box=$("modalBox");if(!box)return;
   const p=document.createElement("p");
   p.innerHTML="<b>"+L("火山島：","Pulau Gunung Berapi: ")+"</b>"+
-   L("第六年＋熔岩航線圖完成後，撳上面地區掣揀「火山島」帶核心 5 登島。火山島有熔岩河、黑曜石、火山溫泉、火山灰花、鍛造工坊，新建築（熔岩旅館／鍛造大殿／黑曜工坊／灰花茶座）、阿熔同伴同火山怪 Boss；「玩樂」頁有鍛造慶典（每季主辦）、黑曜石收集（每日一次）、黑曜工坊鍛造火山裝備同火山任務鏈（黑曜石→守衛→深談→鍛造慶典→火龍和解或挑戰分支，唔會卡死）；六地熔岩貿易每日結算有上限同船費成本。市政牌新增鍛造慶典月／火山貿易線／火山旅遊推廣（第六年限定）。全部進度存檔，繁中／印尼文同步。",
+   L("第六年＋熔岩航線圖完成後，撳下面地區掣揀「火山島」帶核心 5 登島。火山島有熔岩河、黑曜石、火山溫泉、火山灰花、鍛造工坊，新建築（熔岩旅館／鍛造大殿／黑曜工坊／灰花茶座）、阿熔同伴同火山怪 Boss；「玩樂」頁有鍛造慶典（每季主辦）、黑曜石收集（每日一次）、黑曜工坊鍛造火山裝備同火山任務鏈（黑曜石→守衛→深談→鍛造慶典→火龍和解或挑戰分支，唔會卡死）；六地熔岩貿易每日結算有上限同船費成本。市政牌新增鍛造慶典月／火山貿易線／火山旅遊推廣（第六年限定）。全部進度存檔，繁中／印尼文同步。",
      "Setelah tahun keenam + peta rute lava selesai, tekan tombol daerah dan pilih Pulau Gunung Berapi untuk naik bersama 5 teman inti. Ada sungai lava, obsidian, air panas, bunga abu, bengkel tempa, bangunan baru (Penginapan Lava/Aula Tempa/Bengkel Obsidian/Kafe Bunga Abu), teman A-Rong, dan Boss monster gunung berapi; halaman Hiburan ada Festival Tempa (tiap musim), koleksi obsidian (sekali per hari), tempa perlengkapan gunung berapi, dan rantai misi gunung berapi (obsidian→penjaga→ngobrol→festival→berdamai atau menantang Raja Naga Api, tidak macet); dagang lava enam daerah ada batas dan ongkos kapal. Kartu kebijakan baru: Bulan Festival Tempa/Jalur Dagang Gunung Berapi/Promosi Wisata Gunung Berapi (tahun keenam). Semua kemajuan tersimpan, dwibahasa.");
   box.appendChild(p);
 };
@@ -19050,7 +19172,7 @@ function r13Daily(){
     ensureStarLocals();
     if(!S.r13.announced){
       S.r13.announced=true;
-      toast(L("🌌 星空最終章正式開放！撳上面地區掣帶核心同伴上星空。","🌌 Bab akhir langit berbintang resmi dibuka! Tekan tombol daerah di atas untuk naik bersama teman inti."),6000);
+      toast(L("🌌 星空最終章正式開放！撳下面地區掣帶核心同伴上星空。","🌌 Bab akhir langit berbintang resmi dibuka! Tekan tombol daerah di bawah untuk naik bersama teman inti."),6000);
       log(L("🌌✨ 第七年星空船抵達！星空最終章正式開放：星雲、銀河橋、月亮站、流星雨、星空花園，阿星、月兒、老月等緊村長！七地貿易連通，最終慶典同全遊戲結局總結等緊你。",
             "🌌✨ Kapal langit berbintang tahun ketujuh tiba! Bab akhir langit berbintang resmi dibuka: nebula, Jembatan Galaksi, Stasiun Bulan, hujan meteor, taman langit berbintang; A-Xing, Yue'er, dan Pak Bulan menunggu Kepala Desa! Dagang tujuh daerah terhubung, festival akhir dan ringkasan akhir seluruh permainan menunggumu."));
       sfx.festival();sfx.cheer();sfx.firework();
@@ -19060,8 +19182,8 @@ function r13Daily(){
            "Setelah peta rute langit berbintang selesai, kapal langit berbintang akhirnya menemukan bab akhir langit berbintang. A-Xing menyambut di bawah lampu bulan, Yue'er menabur bunga langit berbintang, Pak Bulan tersenyum: “Kepala Desa, tujuh daerah terhubung.”")+"</p>"+
          "<p><span class='who'>"+dn("阿炮")+"：</span>"+
          L("上星空！銀河橋！我暈船暈高潛水登火山……但我唔會錯過，俾我套星空裝備先。","Naik langit berbintang! Jembatan Galaksi! Mabuk laut, takut tinggi, menyelam, mendaki gunung berapi… tapi tidak akan kulewatkan, beri aku perlengkapan langit berbintang dulu.")+"</p>"+
-         "<p>"+L("撳上面地區掣揀「星空最終章」就會帶核心 5 同伴上星空；星空有新建築、新怪物、新材料同新居民。最終慶典同全遊戲結局總結喺「玩樂・星空最終章」，結局之後可以繼續自由經營，唔強制完結。",
-           "Tekan tombol daerah di atas dan pilih Bab Akhir Langit Berbintang untuk naik bersama 5 teman inti; ada bangunan, monster, bahan, dan warga baru. Festival akhir dan ringkasan akhir seluruh permainan ada di Hiburan・Bab Akhir Bintang, setelah akhir bisa lanjut mengelola bebas, tidak dipaksa selesai.")+"</p>"+
+         "<p>"+L("撳下面地區掣揀「星空最終章」就會帶核心 5 同伴上星空；星空有新建築、新怪物、新材料同新居民。最終慶典同全遊戲結局總結喺「玩樂・星空最終章」，結局之後可以繼續自由經營，唔強制完結。",
+           "Tekan tombol daerah di bawah dan pilih Bab Akhir Langit Berbintang untuk naik bersama 5 teman inti; ada bangunan, monster, bahan, dan warga baru. Festival akhir dan ringkasan akhir seluruh permainan ada di Hiburan・Bab Akhir Bintang, setelah akhir bisa lanjut mengelola bebas, tidak dipaksa selesai.")+"</p>"+
          '<button class="pbtn" onclick="closeModal();travelTo(\'star\')">'+
          L("🌌 即刻上星空最終章！","🌌 Naik ke bab akhir langit berbintang sekarang!")+"</button>"+
          '<button class="pbtn" onclick="closeModal()">'+L("遲啲先，繼續經營","Nanti saja, lanjut mengelola")+"</button>");
@@ -19213,7 +19335,7 @@ openHelp=function(){
   const box=$("modalBox");if(!box)return;
   const p=document.createElement("p");
   p.innerHTML="<b>"+L("星空最終章／最終慶典／結局：","Bab Akhir Langit Berbintang/Festival Akhir/Akhir: ")+"</b>"+
-   L("第七年＋星空航線圖完成後，撳上面地區掣揀「星空最終章」帶核心 5 登星空，各區同伴可以喺星空頁帶過嚟。星空有星雲、銀河橋、月亮站、流星雨、星空花園，新建築（月亮旅館／月亮站／星雲工坊／星空花園茶座）、阿星同伴同星空怪 Boss；「玩樂」頁有星空慶典（每季主辦）、星砂收集（每日一次）、星雲工坊鍛造星空裝備同星空任務鏈（星砂→守衛→深談→星空慶典→星龍和解或挑戰分支，唔會卡死）；七地星空貿易每日結算有上限同航費成本。最終慶典每年主辦，七地居民齊聚、核心同伴結局深談、家族三代總結、圖鑑成就總結、村長評定結局多分支，之後可以繼續自由經營唔強制完結。市政牌新增最終慶典月／星空貿易線／星空旅遊推廣（第七年限定）。全部進度存檔，繁中／印尼文同步。",
+   L("第七年＋星空航線圖完成後，撳下面地區掣揀「星空最終章」帶核心 5 登星空，各區同伴可以喺星空頁帶過嚟。星空有星雲、銀河橋、月亮站、流星雨、星空花園，新建築（月亮旅館／月亮站／星雲工坊／星空花園茶座）、阿星同伴同星空怪 Boss；「玩樂」頁有星空慶典（每季主辦）、星砂收集（每日一次）、星雲工坊鍛造星空裝備同星空任務鏈（星砂→守衛→深談→星空慶典→星龍和解或挑戰分支，唔會卡死）；七地星空貿易每日結算有上限同航費成本。最終慶典每年主辦，七地居民齊聚、核心同伴結局深談、家族三代總結、圖鑑成就總結、村長評定結局多分支，之後可以繼續自由經營唔強制完結。市政牌新增最終慶典月／星空貿易線／星空旅遊推廣（第七年限定）。全部進度存檔，繁中／印尼文同步。",
      "Setelah tahun ketujuh + peta rute langit berbintang selesai, tekan tombol daerah dan pilih Bab Akhir Langit Berbintang untuk naik bersama 5 teman inti, teman tiap daerah bisa dibawa di halaman langit berbintang. Ada nebula, Jembatan Galaksi, Stasiun Bulan, hujan meteor, taman langit berbintang, bangunan baru (Penginapan Bulan/Stasiun Bulan/Bengkel Nebula/Kafe Taman Langit Berbintang), teman A-Xing, dan Boss monster langit berbintang; halaman Hiburan ada Festival Langit Berbintang (tiap musim), koleksi pasir bintang (sekali per hari), tempa perlengkapan langit berbintang, dan rantai misi langit berbintang (pasir bintang→penjaga→ngobrol→festival→berdamai atau menantang Raja Naga Bintang, tidak macet); dagang langit berbintang tujuh daerah ada batas dan ongkos pelayaran. Festival akhir tiap tahun, warga tujuh daerah berkumpul, ngobrol akhir teman inti, ringkasan keluarga tiga generasi, ringkasan buku dan pencapaian, penilaian akhir Kepala Desa bercabang, setelah itu bisa lanjut mengelola bebas tidak dipaksa selesai. Kartu kebijakan baru: Bulan Festival Akhir/Jalur Dagang Langit Berbintang/Promosi Wisata Langit Berbintang (tahun ketujuh). Semua kemajuan tersimpan, dwibahasa.");
   box.appendChild(p);
 };
@@ -20848,7 +20970,7 @@ function r15Daily(){
     applyBranchReward();
     if(!S.r15.announced){
       S.r15.announced=true;
-      toast(L("🕰️ 時光村正式開放！撳上面地區掣帶核心同伴入時光村。","🕰️ Desa Waktu resmi dibuka! Tekan tombol daerah di atas untuk masuk bersama teman inti."),6000);
+      toast(L("🕰️ 時光村正式開放！撳下面地區掣帶核心同伴入時光村。","🕰️ Desa Waktu resmi dibuka! Tekan tombol daerah di bawah untuk masuk bersama teman inti."),6000);
       log(L("🕰️✨ 第八年時光鑰匙轉動！時光村正式開放：鐘樓廣場、回憶花園、過去街道、未來街道、時光河流，阿時、憶兒、老鐘等緊村長！八地貿易連通，回憶巡遊等緊你。",
             "🕰️✨ Kunci waktu tahun kedelapan berputar! Desa Waktu resmi dibuka: alun-alun menara jam, taman kenangan, Jalan Masa Lalu, Jalan Masa Depan, Sungai Waktu; A-Shi, Yi'er, dan Pak Lonceng menunggu Kepala Desa! Dagang delapan daerah terhubung, pawai kenangan menunggumu."));
       sfx.festival();sfx.cheer();sfx.firework();
@@ -20858,8 +20980,8 @@ function r15Daily(){
            "Setelah kunci waktu berputar, lonceng menara jam berbunyi di delapan daerah. A-Shi menyambut di bawah menara jam, Yi'er menabur bunga kenangan, Pak Lonceng tersenyum: “Kepala Desa, delapan daerah terhubung.”")+"</p>"+
          "<p><span class='who'>"+dn("阿炮")+"：</span>"+
          L("入時光村！過去街、未來街、時光河！我暈船暈高潛水登火山上星空……但我唔會錯過，俾我套時光裝備先。","Masuk Desa Waktu! Jalan Masa Lalu, Jalan Masa Depan, Sungai Waktu! Mabuk laut, takut tinggi, menyelam, mendaki gunung berapi, naik langit berbintang… tapi tidak akan kulewatkan, beri aku perlengkapan waktu dulu.")+"</p>"+
-         "<p>"+L("撳上面地區掣揀「時光村」就會帶核心 5 同伴入村；時光村有新建築、新怪物、新材料同新居民。回憶巡遊喺「玩樂・時光村」，之後可以繼續自由經營，唔強制完結。",
-           "Tekan tombol daerah di atas dan pilih Desa Waktu untuk masuk bersama 5 teman inti; ada bangunan, monster, bahan, dan warga baru. Pawai kenangan ada di Hiburan・Desa Waktu, setelah itu bisa lanjut mengelola bebas, tidak dipaksa selesai.")+"</p>"+
+         "<p>"+L("撳下面地區掣揀「時光村」就會帶核心 5 同伴入村；時光村有新建築、新怪物、新材料同新居民。回憶巡遊喺「玩樂・時光村」，之後可以繼續自由經營，唔強制完結。",
+           "Tekan tombol daerah di bawah dan pilih Desa Waktu untuk masuk bersama 5 teman inti; ada bangunan, monster, bahan, dan warga baru. Pawai kenangan ada di Hiburan・Desa Waktu, setelah itu bisa lanjut mengelola bebas, tidak dipaksa selesai.")+"</p>"+
          '<button class="pbtn" onclick="closeModal();travelTo(\'time\')">'+
          L("🕰️ 即刻入時光村！","🕰️ Masuk Desa Waktu sekarang!")+"</button>"+
          '<button class="pbtn" onclick="closeModal()">'+L("遲啲先，繼續經營","Nanti saja, lanjut mengelola")+"</button>");
@@ -21031,7 +21153,7 @@ openHelp=function(){
   const box=$("modalBox");if(!box)return;
   const p=document.createElement("p");
   p.innerHTML="<b>"+L("時光村／回憶巡遊／分支回收：","Desa Waktu/Pawai Kenangan/Cabang Terbalas: ")+"</b>"+
-   L("第八年＋時光鑰匙完成後，撳上面地區掣揀「時光村」帶核心 5 入村，各區同伴可以喺時光村頁帶過嚟。時光村有鐘樓廣場、回憶花園、過去街道、未來街道、時光河流，新建築（時光旅館／鐘樓大廳／回憶工坊／未來茶座）、阿時同伴同時光怪 Boss；「玩樂」頁有鐘樓慶典（每季主辦）、回憶碎片收集（每日一次）、回憶工坊鍛造時光裝備同時光任務鏈（碎片→守衛→深談→鐘樓慶典→時光龍和解或挑戰分支，唔會卡死）；八地時光貿易每日結算有上限同航費成本。之前揀嘅過去／未來分支會回收：影響時光村外觀、居民對白、碎片同慶典獎勵同鍛造裝備系列，兩分支都有完整內容。回憶巡遊每年主辦，八地居民齊聚、核心同伴回憶深談，之後可以繼續自由經營唔強制完結。市政牌新增回憶巡遊月／時光貿易線／時光旅遊推廣（第八年限定）。全部進度存檔，繁中／印尼文同步。",
+   L("第八年＋時光鑰匙完成後，撳下面地區掣揀「時光村」帶核心 5 入村，各區同伴可以喺時光村頁帶過嚟。時光村有鐘樓廣場、回憶花園、過去街道、未來街道、時光河流，新建築（時光旅館／鐘樓大廳／回憶工坊／未來茶座）、阿時同伴同時光怪 Boss；「玩樂」頁有鐘樓慶典（每季主辦）、回憶碎片收集（每日一次）、回憶工坊鍛造時光裝備同時光任務鏈（碎片→守衛→深談→鐘樓慶典→時光龍和解或挑戰分支，唔會卡死）；八地時光貿易每日結算有上限同航費成本。之前揀嘅過去／未來分支會回收：影響時光村外觀、居民對白、碎片同慶典獎勵同鍛造裝備系列，兩分支都有完整內容。回憶巡遊每年主辦，八地居民齊聚、核心同伴回憶深談，之後可以繼續自由經營唔強制完結。市政牌新增回憶巡遊月／時光貿易線／時光旅遊推廣（第八年限定）。全部進度存檔，繁中／印尼文同步。",
      "Setelah tahun kedelapan + kunci waktu selesai, tekan tombol daerah dan pilih Desa Waktu untuk masuk bersama 5 teman inti, teman tiap daerah bisa dibawa di halaman Desa Waktu. Ada alun-alun menara jam, taman kenangan, Jalan Masa Lalu, Jalan Masa Depan, Sungai Waktu, bangunan baru (Penginapan Waktu/Aula Menara Jam/Bengkel Kenangan/Kafe Masa Depan), teman A-Shi, dan Boss monster waktu; halaman Hiburan ada Festival Menara Jam (tiap musim), koleksi pecahan kenangan (sekali per hari), tempa perlengkapan waktu, dan rantai misi waktu (pecahan→penjaga→ngobrol→festival→berdamai atau menantang Raja Naga Waktu, tidak macet); dagang waktu delapan daerah ada batas dan ongkos pelayaran. Cabang masa lalu/masa depan yang dipilih sebelumnya terbalas: memengaruhi tampilan Desa Waktu, dialog warga, hadiah pecahan dan festival, dan seri perlengkapan tempa, kedua cabang lengkap. Pawai kenangan tiap tahun, warga delapan daerah berkumpul, ngobrol kenangan teman inti, setelah itu bisa lanjut mengelola bebas tidak dipaksa selesai. Kartu kebijakan baru: Bulan Pawai Kenangan/Jalur Dagang Waktu/Promosi Wisata Waktu (tahun kedelapan). Semua kemajuan tersimpan, dwibahasa.");
   box.appendChild(p);
 };
@@ -22866,7 +22988,7 @@ function r17Daily(){
     applyDreamBranchReward();
     if(!S.r17.announced){
       S.r17.announced=true;
-      toast(L("🌙 夢境村正式開放！撳上面地區掣帶核心同伴入夢境村。","🌙 Desa Mimpi resmi dibuka! Tekan tombol daerah di atas untuk masuk bersama teman inti."),6000);
+      toast(L("🌙 夢境村正式開放！撳下面地區掣帶核心同伴入夢境村。","🌙 Desa Mimpi resmi dibuka! Tekan tombol daerah di bawah untuk masuk bersama teman inti."),6000);
       log(L("🌙✨ 第九年夢境鑰匙轉動！夢境村正式開放：棉花糖雲、月亮橋、夢境花園、枕頭山，阿夢、棉兒、老枕等緊村長！九地貿易連通，九地聯合慶典等緊你。",
             "🌙✨ Kunci mimpi tahun kesembilan berputar! Desa Mimpi resmi dibuka: awan permen kapas, Jembatan Bulan, taman mimpi, Gunung Bantal; A-Meng, Mian'er, dan Pak Bantal menunggu Kepala Desa! Dagang sembilan daerah terhubung, Festival Gabungan Sembilan Daerah menunggumu."));
       sfx.festival();sfx.cheer();sfx.firework();
@@ -22876,8 +22998,8 @@ function r17Daily(){
            "Setelah kunci mimpi berputar, cahaya Jembatan Bulan menerangi sembilan daerah. A-Meng menyambut di bawah Jembatan Bulan, Mian'er menabur bunga mimpi, Pak Bantal tersenyum: “Kepala Desa, sembilan daerah terhubung.”")+"</p>"+
          "<p><span class='who'>"+dn("阿炮")+"：</span>"+
          L("入夢境村！棉花糖雲、月亮橋、枕頭山！我暈船暈高潛水登火山上星空穿越時間……但瞓住入夢唔會錯過，俾我套夢境裝備先。","Masuk Desa Mimpi! Awan permen kapas, Jembatan Bulan, Gunung Bantal! Mabuk laut, takut tinggi, menyelam, mendaki gunung berapi, naik langit berbintang, menembus waktu… tapi masuk mimpi sambil tidur tidak akan kulewatkan, beri aku perlengkapan mimpi dulu.")+"</p>"+
-         "<p>"+L("撳上面地區掣揀「夢境村」就會帶核心 5 同伴入村；夢境村有新建築、新怪物、新材料同新居民。九地聯合慶典喺「玩樂・夢境村」，之後可以繼續自由經營，唔強制完結。",
-           "Tekan tombol daerah di atas dan pilih Desa Mimpi untuk masuk bersama 5 teman inti; ada bangunan, monster, bahan, dan warga baru. Festival Gabungan Sembilan Daerah ada di Hiburan・Desa Mimpi, setelah itu bisa lanjut mengelola bebas, tidak dipaksa selesai.")+"</p>"+
+         "<p>"+L("撳下面地區掣揀「夢境村」就會帶核心 5 同伴入村；夢境村有新建築、新怪物、新材料同新居民。九地聯合慶典喺「玩樂・夢境村」，之後可以繼續自由經營，唔強制完結。",
+           "Tekan tombol daerah di bawah dan pilih Desa Mimpi untuk masuk bersama 5 teman inti; ada bangunan, monster, bahan, dan warga baru. Festival Gabungan Sembilan Daerah ada di Hiburan・Desa Mimpi, setelah itu bisa lanjut mengelola bebas, tidak dipaksa selesai.")+"</p>"+
          '<button class="pbtn" onclick="closeModal();travelTo(\'dream\')">'+
          L("🌙 即刻入夢境村！","🌙 Masuk Desa Mimpi sekarang!")+"</button>"+
          '<button class="pbtn" onclick="closeModal()">'+L("遲啲先，繼續經營","Nanti saja, lanjut mengelola")+"</button>");
@@ -23051,7 +23173,7 @@ openHelp=function(){
   const box=$("modalBox");if(!box)return;
   const p=document.createElement("p");
   p.innerHTML="<b>"+L("夢境村／九地聯合慶典／分支回收：","Desa Mimpi/Festival Sembilan Daerah/Cabang Terbalas: ")+"</b>"+
-   L("第九年＋夢境鑰匙完成後，撳上面地區掣揀「夢境村」帶核心 5 入村，各區同伴可以喺夢境村頁帶過嚟。夢境村有棉花糖雲、月亮橋、夢境花園、枕頭山，新建築（夢境旅館／月亮大廳／夢境工坊／棉花糖茶座）、阿夢同伴同夢境怪 Boss；「玩樂」頁有月亮橋慶典（每季主辦）、夢境棉收集（每日一次）、夢境工坊鍛造夢境裝備同夢境任務鏈（夢境棉→守衛→深談→月亮橋慶典→夢龍和解或挑戰分支，唔會卡死）；九地夢境貿易每日結算有上限同航費成本。之前揀嘅美夢／冒險夢分支會回收：影響夢境村外觀、居民對白、夢境棉同慶典獎勵同鍛造裝備系列，兩分支都有完整內容。九地聯合慶典每年主辦，九地居民齊聚、核心同伴九地深談，之後可以繼續自由經營唔強制完結。市政牌新增夢境慶典月／夢境貿易線／夢境旅遊推廣（第九年限定）。全部進度存檔，繁中／印尼文同步。",
+   L("第九年＋夢境鑰匙完成後，撳下面地區掣揀「夢境村」帶核心 5 入村，各區同伴可以喺夢境村頁帶過嚟。夢境村有棉花糖雲、月亮橋、夢境花園、枕頭山，新建築（夢境旅館／月亮大廳／夢境工坊／棉花糖茶座）、阿夢同伴同夢境怪 Boss；「玩樂」頁有月亮橋慶典（每季主辦）、夢境棉收集（每日一次）、夢境工坊鍛造夢境裝備同夢境任務鏈（夢境棉→守衛→深談→月亮橋慶典→夢龍和解或挑戰分支，唔會卡死）；九地夢境貿易每日結算有上限同航費成本。之前揀嘅美夢／冒險夢分支會回收：影響夢境村外觀、居民對白、夢境棉同慶典獎勵同鍛造裝備系列，兩分支都有完整內容。九地聯合慶典每年主辦，九地居民齊聚、核心同伴九地深談，之後可以繼續自由經營唔強制完結。市政牌新增夢境慶典月／夢境貿易線／夢境旅遊推廣（第九年限定）。全部進度存檔，繁中／印尼文同步。",
      "Setelah tahun kesembilan + kunci mimpi selesai, tekan tombol daerah dan pilih Desa Mimpi untuk masuk bersama 5 teman inti, teman tiap daerah bisa dibawa di halaman Desa Mimpi. Ada awan permen kapas, Jembatan Bulan, taman mimpi, Gunung Bantal, bangunan baru (Penginapan Mimpi/Aula Bulan/Bengkel Mimpi/Kafe Permen Kapas), teman A-Meng, dan Boss monster mimpi; halaman Hiburan ada Festival Jembatan Bulan (tiap musim), koleksi kapas mimpi (sekali per hari), tempa perlengkapan mimpi, dan rantai misi mimpi (kapas mimpi→penjaga→ngobrol→festival→berdamai atau menantang Raja Naga Mimpi, tidak macet); dagang mimpi sembilan daerah ada batas dan ongkos pelayaran. Cabang mimpi indah/mimpi petualangan yang dipilih sebelumnya terbalas: memengaruhi tampilan Desa Mimpi, dialog warga, hadiah kapas mimpi dan festival, dan seri perlengkapan tempa, kedua cabang lengkap. Festival Gabungan Sembilan Daerah tiap tahun, warga sembilan daerah berkumpul, ngobrol sembilan daerah teman inti, setelah itu bisa lanjut mengelola bebas tidak dipaksa selesai. Kartu kebijakan baru: Bulan Festival Mimpi/Jalur Dagang Mimpi/Promosi Wisata Mimpi (tahun kesembilan). Semua kemajuan tersimpan, dwibahasa.");
   box.appendChild(p);
 };
@@ -24891,7 +25013,7 @@ function r19Daily(){
     applyRainbowBranchReward();
     if(!S.r19.announced){
       S.r19.announced=true;
-      toast(L("🌈 彩虹村正式開放！撳上面地區掣帶核心同伴入彩虹村。","🌈 Desa Pelangi resmi dibuka! Tekan tombol daerah di atas untuk masuk bersama teman inti."),6000);
+      toast(L("🌈 彩虹村正式開放！撳下面地區掣帶核心同伴入彩虹村。","🌈 Desa Pelangi resmi dibuka! Tekan tombol daerah di bawah untuk masuk bersama teman inti."),6000);
       log(L("🌈✨ 第十年彩虹鑰匙轉動！彩虹村正式開放：雲朵瀑布、彩虹橋、七色花園、稜鏡山，阿虹、七七、老稜等緊村長！十地貿易連通，十地聯合慶典等緊你。",
             "🌈✨ Kunci pelangi tahun kesepuluh berputar! Desa Pelangi resmi dibuka: air terjun awan, Jembatan Pelangi, taman tujuh warna, Gunung Prisma; A-Hong, Qiqi, dan Pak Prisma menunggu Kepala Desa! Dagang sepuluh daerah terhubung, Festival Gabungan Sepuluh Daerah menunggumu."));
       sfx.festival();sfx.cheer();sfx.firework();
@@ -24901,8 +25023,8 @@ function r19Daily(){
            "Setelah kunci pelangi berputar, cahaya Jembatan Pelangi menerangi sepuluh daerah. A-Hong menyambut di bawah Jembatan Pelangi, Qiqi menabur bunga pelangi, Pak Prisma tersenyum: “Kepala Desa, sepuluh daerah terhubung.”")+"</p>"+
          "<p><span class='who'>"+dn("阿炮")+"：</span>"+
          L("入彩虹村！雲朵瀑布、彩虹橋、稜鏡山！我暈船暈高潛水登火山上星空穿越時間……但行過彩虹橋唔會錯過，俾我套彩虹裝備先。","Masuk Desa Pelangi! Air terjun awan, Jembatan Pelangi, Gunung Prisma! Mabuk laut, takut tinggi, menyelam, mendaki gunung berapi, naik langit berbintang, menembus waktu… tapi masuk pelangi sambil tidur tidak akan kulewatkan, beri aku perlengkapan pelangi dulu.")+"</p>"+
-         "<p>"+L("撳上面地區掣揀「彩虹村」就會帶核心 5 同伴入村；彩虹村有新建築、新怪物、新材料同新居民。十地聯合慶典喺「玩樂・彩虹村」，之後可以繼續自由經營，唔強制完結。",
-           "Tekan tombol daerah di atas dan pilih Desa Pelangi untuk masuk bersama 5 teman inti; ada bangunan, monster, bahan, dan warga baru. Festival Gabungan Sepuluh Daerah ada di Hiburan・Desa Pelangi, setelah itu bisa lanjut mengelola bebas, tidak dipaksa selesai.")+"</p>"+
+         "<p>"+L("撳下面地區掣揀「彩虹村」就會帶核心 5 同伴入村；彩虹村有新建築、新怪物、新材料同新居民。十地聯合慶典喺「玩樂・彩虹村」，之後可以繼續自由經營，唔強制完結。",
+           "Tekan tombol daerah di bawah dan pilih Desa Pelangi untuk masuk bersama 5 teman inti; ada bangunan, monster, bahan, dan warga baru. Festival Gabungan Sepuluh Daerah ada di Hiburan・Desa Pelangi, setelah itu bisa lanjut mengelola bebas, tidak dipaksa selesai.")+"</p>"+
          '<button class="pbtn" onclick="closeModal();travelTo(\'rainbow\')">'+
          L("🌈 即刻入彩虹村！","🌈 Masuk Desa Pelangi sekarang!")+"</button>"+
          '<button class="pbtn" onclick="closeModal()">'+L("遲啲先，繼續經營","Nanti saja, lanjut mengelola")+"</button>");
@@ -25076,7 +25198,7 @@ openHelp=function(){
   const box=$("modalBox");if(!box)return;
   const p=document.createElement("p");
   p.innerHTML="<b>"+L("彩虹村／十地聯合慶典／分支回收：","Desa Pelangi/Festival Sepuluh Daerah/Cabang Terbalas: ")+"</b>"+
-   L("第十年＋彩虹鑰匙完成後，撳上面地區掣揀「彩虹村」帶核心 5 入村，各區同伴可以喺彩虹村頁帶過嚟。彩虹村有雲朵瀑布、彩虹橋、七色花園、稜鏡山，新建築（彩虹旅館／七色大廳／雲朵工坊／七色茶座）、阿虹同伴同彩虹怪 Boss；「玩樂」頁有彩虹橋慶典（每季主辦）、彩虹晶收集（每日一次）、雲朵工坊鍛造彩虹裝備同彩虹任務鏈（彩虹晶→守衛→深談→彩虹橋慶典→彩虹龍和解或挑戰分支，唔會卡死）；十地彩虹貿易每日結算有上限同航費成本。之前揀嘅晴空彩虹／雨後彩虹分支會回收：影響彩虹村外觀、居民對白、彩虹晶同慶典獎勵同鍛造裝備系列，兩分支都有完整內容。十地聯合慶典每年主辦，十地居民齊聚、核心同伴十地深談，之後可以繼續自由經營唔強制完結。市政牌新增彩虹慶典月／彩虹貿易線／彩虹村旅遊推廣（第十年限定）。全部進度存檔，繁中／印尼文同步。",
+   L("第十年＋彩虹鑰匙完成後，撳下面地區掣揀「彩虹村」帶核心 5 入村，各區同伴可以喺彩虹村頁帶過嚟。彩虹村有雲朵瀑布、彩虹橋、七色花園、稜鏡山，新建築（彩虹旅館／七色大廳／雲朵工坊／七色茶座）、阿虹同伴同彩虹怪 Boss；「玩樂」頁有彩虹橋慶典（每季主辦）、彩虹晶收集（每日一次）、雲朵工坊鍛造彩虹裝備同彩虹任務鏈（彩虹晶→守衛→深談→彩虹橋慶典→彩虹龍和解或挑戰分支，唔會卡死）；十地彩虹貿易每日結算有上限同航費成本。之前揀嘅晴空彩虹／雨後彩虹分支會回收：影響彩虹村外觀、居民對白、彩虹晶同慶典獎勵同鍛造裝備系列，兩分支都有完整內容。十地聯合慶典每年主辦，十地居民齊聚、核心同伴十地深談，之後可以繼續自由經營唔強制完結。市政牌新增彩虹慶典月／彩虹貿易線／彩虹村旅遊推廣（第十年限定）。全部進度存檔，繁中／印尼文同步。",
      "Setelah tahun kesepuluh + kunci pelangi selesai, tekan tombol daerah dan pilih Desa Pelangi untuk masuk bersama 5 teman inti, teman tiap daerah bisa dibawa di halaman Desa Pelangi. Ada air terjun awan, Jembatan Pelangi, taman tujuh warna, Gunung Prisma, bangunan baru (Penginapan Pelangi/Aula Tujuh Warna/Bengkel Awan/Kafe Tujuh Warna), teman A-Hong, dan Boss monster pelangi; halaman Hiburan ada Festival Jembatan Pelangi (tiap musim), koleksi kristal pelangi (sekali per hari), tempa perlengkapan pelangi, dan rantai misi pelangi (kristal pelangi→penjaga→ngobrol→festival→berdamai atau menantang Raja Naga Pelangi, tidak macet); dagang pelangi sepuluh daerah ada batas dan ongkos pelayaran. Cabang pelangi cerah/pelangi setelah hujan yang dipilih sebelumnya terbalas: memengaruhi tampilan Desa Pelangi, dialog warga, hadiah kristal pelangi dan festival, dan seri perlengkapan tempa, kedua cabang lengkap. Festival Gabungan Sepuluh Daerah tiap tahun, warga sepuluh daerah berkumpul, ngobrol sepuluh daerah teman inti, setelah itu bisa lanjut mengelola bebas tidak dipaksa selesai. Kartu kebijakan baru: Pelangi Festival Pelangi/Jalur Dagang Pelangi/Promosi Wisata Desa Pelangi (tahun kesepuluh). Semua kemajuan tersimpan, dwibahasa.");
   box.appendChild(p);
 };
@@ -26938,7 +27060,7 @@ function r21Daily(){
     applySeasonsBranchReward();
     if(!S.r21.announced){
       S.r21.announced=true;
-      toast(L("🌸 四季村正式開放！撳上面地區掣帶核心同伴入四季村。","🌸 Desa Empat Musim resmi dibuka! Tekan tombol daerah di atas untuk masuk bersama teman inti."),6000);
+      toast(L("🌸 四季村正式開放！撳下面地區掣帶核心同伴入四季村。","🌸 Desa Empat Musim resmi dibuka! Tekan tombol daerah di bawah untuk masuk bersama teman inti."),6000);
       log(L("🌸✨ 第十一年四季鑰匙轉動！四季村正式開放：夏螢河、四季橋、櫻花園、楓葉山，阿季、楓兒、老曆等緊村長！十一地貿易連通，十一地聯合慶典等緊你。",
             "🌸✨ Kunci empat musim tahun kesebelas berputar! Desa Empat Musim resmi dibuka: sungai kunang-kunang, Jembatan Empat Musim, taman sakura, Gunung Maple; A-Ji, Feng'er, dan Pak Kalender menunggu Kepala Desa! Dagang sebelas daerah terhubung, Festival Gabungan Sebelas Daerah menunggumu."));
       sfx.festival();sfx.cheer();sfx.firework();
@@ -26948,8 +27070,8 @@ function r21Daily(){
            "Setelah kunci empat musim berputar, cahaya Jembatan Empat Musim menerangi sebelas daerah. A-Ji menyambut di bawah Jembatan Empat Musim, Feng'er menabur bunga empat musim, Pak Kalender tersenyum: “Kepala Desa, sebelas daerah terhubung.”")+"</p>"+
          "<p><span class='who'>"+dn("阿炮")+"：</span>"+
          L("入四季村！夏螢河、四季橋、楓葉山！我暈船暈高潛水登火山上星空穿越時間……但行過四季橋唔會錯過，俾我套四季裝備先。","Masuk Desa Empat Musim! Air terjun awan, Jembatan Empat Musim, Gunung Maple! Mabuk laut, takut tinggi, menyelam, mendaki gunung berapi, naik langit berbintang, menembus waktu… tapi masuk empat musim sambil tidur tidak akan kulewatkan, beri aku perlengkapan empat musim dulu.")+"</p>"+
-         "<p>"+L("撳上面地區掣揀「四季村」就會帶核心 5 同伴入村；四季村有新建築、新怪物、新材料同新居民。十一地聯合慶典喺「玩樂・四季村」，之後可以繼續自由經營，唔強制完結。",
-           "Tekan tombol daerah di atas dan pilih Desa Empat Musim untuk masuk bersama 5 teman inti; ada bangunan, monster, bahan, dan warga baru. Festival Gabungan Sebelas Daerah ada di Hiburan・Desa Empat Musim, setelah itu bisa lanjut mengelola bebas, tidak dipaksa selesai.")+"</p>"+
+         "<p>"+L("撳下面地區掣揀「四季村」就會帶核心 5 同伴入村；四季村有新建築、新怪物、新材料同新居民。十一地聯合慶典喺「玩樂・四季村」，之後可以繼續自由經營，唔強制完結。",
+           "Tekan tombol daerah di bawah dan pilih Desa Empat Musim untuk masuk bersama 5 teman inti; ada bangunan, monster, bahan, dan warga baru. Festival Gabungan Sebelas Daerah ada di Hiburan・Desa Empat Musim, setelah itu bisa lanjut mengelola bebas, tidak dipaksa selesai.")+"</p>"+
          '<button class="pbtn" onclick="closeModal();travelTo(\'seasons\')">'+
          L("🌸 即刻入四季村！","🌸 Masuk Desa Empat Musim sekarang!")+"</button>"+
          '<button class="pbtn" onclick="closeModal()">'+L("遲啲先，繼續經營","Nanti saja, lanjut mengelola")+"</button>");
@@ -27123,7 +27245,7 @@ openHelp=function(){
   const box=$("modalBox");if(!box)return;
   const p=document.createElement("p");
   p.innerHTML="<b>"+L("四季村／十一地聯合慶典／分支回收：","Desa Empat Musim/Festival Sebelas Daerah/Cabang Terbalas: ")+"</b>"+
-   L("第十一年＋四季鑰匙完成後，撳上面地區掣揀「四季村」帶核心 5 入村，各區同伴可以喺四季村頁帶過嚟。四季村有夏螢河、四季橋、櫻花園、楓葉山，新建築（四季旅館／四季大廳／四季工坊／四季茶座）、阿季同伴同四季怪 Boss；「玩樂」頁有四季橋慶典（每季主辦）、季晶收集（每日一次）、四季工坊鍛造四季裝備同四季任務鏈（季晶→守衛→深談→四季橋慶典→四季龍和解或挑戰分支，唔會卡死）；十一地四季貿易每日結算有上限同航費成本。之前揀嘅春夏繁花／秋冬豐收分支會回收：影響四季村外觀、居民對白、季晶同慶典獎勵同鍛造裝備系列，兩分支都有完整內容。十一地聯合慶典每年主辦，十一地居民齊聚、核心同伴十一地深談，之後可以繼續自由經營唔強制完結。市政牌新增四季慶典月／四季貿易線／四季村旅遊推廣（第十一年限定）。全部進度存檔，繁中／印尼文同步。",
+   L("第十一年＋四季鑰匙完成後，撳下面地區掣揀「四季村」帶核心 5 入村，各區同伴可以喺四季村頁帶過嚟。四季村有夏螢河、四季橋、櫻花園、楓葉山，新建築（四季旅館／四季大廳／四季工坊／四季茶座）、阿季同伴同四季怪 Boss；「玩樂」頁有四季橋慶典（每季主辦）、季晶收集（每日一次）、四季工坊鍛造四季裝備同四季任務鏈（季晶→守衛→深談→四季橋慶典→四季龍和解或挑戰分支，唔會卡死）；十一地四季貿易每日結算有上限同航費成本。之前揀嘅春夏繁花／秋冬豐收分支會回收：影響四季村外觀、居民對白、季晶同慶典獎勵同鍛造裝備系列，兩分支都有完整內容。十一地聯合慶典每年主辦，十一地居民齊聚、核心同伴十一地深談，之後可以繼續自由經營唔強制完結。市政牌新增四季慶典月／四季貿易線／四季村旅遊推廣（第十一年限定）。全部進度存檔，繁中／印尼文同步。",
      "Setelah tahun kesebelas + kunci empat musim selesai, tekan tombol daerah dan pilih Desa Empat Musim untuk masuk bersama 5 teman inti, teman tiap daerah bisa dibawa di halaman Desa Empat Musim. Ada sungai kunang-kunang, Jembatan Empat Musim, taman sakura, Gunung Maple, bangunan baru (Penginapan Empat Musim/Aula Empat Musim/Bengkel Empat Musim/Kafe Empat Musim), teman A-Ji, dan Boss monster empat musim; halaman Hiburan ada Festival Jembatan Empat Musim (tiap musim), koleksi kristal musim (sekali per hari), tempa perlengkapan empat musim, dan rantai misi empat musim (kristal musim→penjaga→ngobrol→festival→berdamai atau menantang Raja Naga Empat Musim, tidak macet); dagang empat musim sebelas daerah ada batas dan ongkos pelayaran. Cabang bunga mekar/panen gugur-dingin yang dipilih sebelumnya terbalas: memengaruhi tampilan Desa Empat Musim, dialog warga, hadiah kristal musim dan festival, dan seri perlengkapan tempa, kedua cabang lengkap. Festival Gabungan Sebelas Daerah tiap tahun, warga sebelas daerah berkumpul, ngobrol sebelas daerah teman inti, setelah itu bisa lanjut mengelola bebas tidak dipaksa selesai. Kartu kebijakan baru: Empat Musim Festival Empat Musim/Jalur Dagang Empat Musim/Promosi Wisata Desa Empat Musim (tahun kesebelas). Semua kemajuan tersimpan, dwibahasa.");
   box.appendChild(p);
 };
@@ -28989,7 +29111,7 @@ function r23Daily(){
     applyCandyBranchReward();
     if(!S.r23.announced){
       S.r23.announced=true;
-      toast(L("🍬 糖果村正式開放！撳上面地區掣帶核心同伴入糖果村。","🍬 Desa Permen resmi dibuka! Tekan tombol daerah di atas untuk masuk bersama teman inti."),6000);
+      toast(L("🍬 糖果村正式開放！撳下面地區掣帶核心同伴入糖果村。","🍬 Desa Permen resmi dibuka! Tekan tombol daerah di bawah untuk masuk bersama teman inti."),6000);
       log(L("🍬✨ 第十二年糖果鑰匙轉動！糖果村正式開放：朱古力河、糖果橋、糖果屋街道、棉花糖山，阿糖、甜兒、老灶等緊村長！十二地貿易連通，十二地聯合慶典等緊你。",
             "🍬✨ Kunci permen tahun kedua belas berputar! Desa Permen resmi dibuka: sungai permen kapas, Jembatan Permen, taman permen, Gunung Permen Kapas; A-Tang, Tian'er, dan Pak Tungku menunggu Kepala Desa! Dagang dua belas daerah terhubung, Festival Gabungan Dua Belas Daerah menunggumu."));
       sfx.festival();sfx.cheer();sfx.firework();
@@ -28999,8 +29121,8 @@ function r23Daily(){
            "Setelah kunci permen berputar, cahaya Jembatan Permen menerangi dua belas daerah. A-Tang menyambut di bawah Jembatan Permen, Tian'er menabur bunga permen, Pak Tungku tersenyum: “Kepala Desa, dua belas daerah terhubung.”")+"</p>"+
          "<p><span class='who'>"+dn("阿炮")+"：</span>"+
          L("入糖果村！朱古力河、糖果橋、棉花糖山！我暈船暈高潛水登火山上星空穿越時間……但行過糖果橋唔會錯過，俾我套糖果裝備先。","Masuk Desa Permen! Air terjun awan, Jembatan Permen, Gunung Permen Kapas! Mabuk laut, takut tinggi, menyelam, mendaki gunung berapi, naik langit berbintang, menembus waktu… tapi masuk permen sambil tidur tidak akan kulewatkan, beri aku perlengkapan permen dulu.")+"</p>"+
-         "<p>"+L("撳上面地區掣揀「糖果村」就會帶核心 5 同伴入村；糖果村有新建築、新怪物、新材料同新居民。十二地聯合慶典喺「玩樂・糖果村」，之後可以繼續自由經營，唔強制完結。",
-           "Tekan tombol daerah di atas dan pilih Desa Permen untuk masuk bersama 5 teman inti; ada bangunan, monster, bahan, dan warga baru. Festival Gabungan Dua Belas Daerah ada di Hiburan・Desa Permen, setelah itu bisa lanjut mengelola bebas, tidak dipaksa selesai.")+"</p>"+
+         "<p>"+L("撳下面地區掣揀「糖果村」就會帶核心 5 同伴入村；糖果村有新建築、新怪物、新材料同新居民。十二地聯合慶典喺「玩樂・糖果村」，之後可以繼續自由經營，唔強制完結。",
+           "Tekan tombol daerah di bawah dan pilih Desa Permen untuk masuk bersama 5 teman inti; ada bangunan, monster, bahan, dan warga baru. Festival Gabungan Dua Belas Daerah ada di Hiburan・Desa Permen, setelah itu bisa lanjut mengelola bebas, tidak dipaksa selesai.")+"</p>"+
          '<button class="pbtn" onclick="closeModal();travelTo(\'candy\')">'+
          L("🍬 即刻入糖果村！","🍬 Masuk Desa Permen sekarang!")+"</button>"+
          '<button class="pbtn" onclick="closeModal()">'+L("遲啲先，繼續經營","Nanti saja, lanjut mengelola")+"</button>");
@@ -29174,7 +29296,7 @@ openHelp=function(){
   const box=$("modalBox");if(!box)return;
   const p=document.createElement("p");
   p.innerHTML="<b>"+L("糖果村／十二地聯合慶典／分支回收：","Desa Permen/Festival Dua Belas Daerah/Cabang Terbalas: ")+"</b>"+
-   L("第十二年＋糖果鑰匙完成後，撳上面地區掣揀「糖果村」帶核心 5 入村，各區同伴可以喺糖果村頁帶過嚟。糖果村有朱古力河、糖果橋、糖果屋街道、棉花糖山，新建築（糖果旅館／糖果大廳／糖果工坊／甜心茶座）、阿糖同伴同糖果怪 Boss；「玩樂」頁有糖果橋慶典（每季主辦）、糖晶收集（每日一次）、糖果工坊鍛造糖果裝備同糖果任務鏈（糖晶→守衛→深談→糖果橋慶典→糖果龍和解或挑戰分支，唔會卡死）；十二地糖果貿易每日結算有上限同航費成本。之前揀嘅甜心派對／冒險尋寶分支會回收：影響糖果村外觀、居民對白、糖晶同慶典獎勵同鍛造裝備系列，兩分支都有完整內容。十二地聯合慶典每年主辦，十二地居民齊聚、核心同伴十二地深談，之後可以繼續自由經營唔強制完結。市政牌新增糖果慶典月／糖果貿易線／糖果村旅遊推廣（第十二年限定）。全部進度存檔，繁中／印尼文同步。",
+   L("第十二年＋糖果鑰匙完成後，撳下面地區掣揀「糖果村」帶核心 5 入村，各區同伴可以喺糖果村頁帶過嚟。糖果村有朱古力河、糖果橋、糖果屋街道、棉花糖山，新建築（糖果旅館／糖果大廳／糖果工坊／甜心茶座）、阿糖同伴同糖果怪 Boss；「玩樂」頁有糖果橋慶典（每季主辦）、糖晶收集（每日一次）、糖果工坊鍛造糖果裝備同糖果任務鏈（糖晶→守衛→深談→糖果橋慶典→糖果龍和解或挑戰分支，唔會卡死）；十二地糖果貿易每日結算有上限同航費成本。之前揀嘅甜心派對／冒險尋寶分支會回收：影響糖果村外觀、居民對白、糖晶同慶典獎勵同鍛造裝備系列，兩分支都有完整內容。十二地聯合慶典每年主辦，十二地居民齊聚、核心同伴十二地深談，之後可以繼續自由經營唔強制完結。市政牌新增糖果慶典月／糖果貿易線／糖果村旅遊推廣（第十二年限定）。全部進度存檔，繁中／印尼文同步。",
      "Setelah tahun kedua belas + kunci permen selesai, tekan tombol daerah dan pilih Desa Permen untuk masuk bersama 5 teman inti, teman tiap daerah bisa dibawa di halaman Desa Permen. Ada sungai permen kapas, Jembatan Permen, taman permen, Gunung Permen Kapas, bangunan baru (Penginapan Permen/Aula Permen/Bengkel Permen/Kafe Permen), teman A-Tang, dan Boss monster permen; halaman Hiburan ada Festival Jembatan Permen (tiap musim), koleksi kristal permen (sekali per hari), tempa perlengkapan permen, dan rantai misi permen (kristal permen→penjaga→ngobrol→festival→berdamai atau menantang Raja Naga Permen, tidak macet); dagang permen dua belas daerah ada batas dan ongkos pelayaran. Cabang pesta manis/berburu harta yang dipilih sebelumnya terbalas: memengaruhi tampilan Desa Permen, dialog warga, hadiah kristal permen dan festival, dan seri perlengkapan tempa, kedua cabang lengkap. Festival Gabungan Dua Belas Daerah tiap tahun, warga dua belas daerah berkumpul, ngobrol dua belas daerah teman inti, setelah itu bisa lanjut mengelola bebas tidak dipaksa selesai. Kartu kebijakan baru: Permen Festival Permen/Jalur Dagang Permen/Promosi Wisata Desa Permen (tahun kedua belas). Semua kemajuan tersimpan, dwibahasa.");
   box.appendChild(p);
 };
@@ -31044,7 +31166,7 @@ function r25Daily(){
     applyToyBranchReward();
     if(!S.r25.announced){
       S.r25.announced=true;
-      toast(L("🧸 玩具村正式開放！撳上面地區掣帶核心同伴入玩具村。","🧸 Desa Mainan resmi dibuka! Tekan tombol daerah di atas untuk masuk bersama teman inti."),6000);
+      toast(L("🧸 玩具村正式開放！撳下面地區掣帶核心同伴入玩具村。","🧸 Desa Mainan resmi dibuka! Tekan tombol daerah di bawah untuk masuk bersama teman inti."),6000);
       log(L("🧸✨ 第十三年玩具鑰匙轉動！玩具村正式開放：波子河、玩具橋、積木街道、毛公仔山，阿積、絨兒、老匠等緊村長！十三地貿易連通，十三地聯合慶典等緊你。",
             "🧸✨ Kunci mainan tahun ketiga belas berputar! Desa Mainan resmi dibuka: sungai beludru, Jembatan Mainan, jalan balok, Gunung Boneka; A-Ji, Rong'er, dan Pak Tukang menunggu Kepala Desa! Dagang tiga belas daerah terhubung, Festival Gabungan Tiga Belas Daerah menunggumu."));
       sfx.festival();sfx.cheer();sfx.firework();
@@ -31054,8 +31176,8 @@ function r25Daily(){
            "Setelah kunci mainan berputar, cahaya Jembatan Mainan menerangi tiga belas daerah. A-Ji menyambut di bawah Jembatan Mainan, Rong'er menabur bunga mainan, Pak Tukang tersenyum: “Kepala Desa, tiga belas daerah terhubung.”")+"</p>"+
          "<p><span class='who'>"+dn("阿炮")+"：</span>"+
          L("入玩具村！波子河、玩具橋、毛公仔山！我暈船暈高潛水登火山上星空穿越時間……但行過玩具橋唔會錯過，俾我套玩具裝備先。","Masuk Desa Mainan! Air terjun awan, Jembatan Mainan, Gunung Boneka! Mabuk laut, takut tinggi, menyelam, mendaki gunung berapi, naik langit berbintang, menembus waktu… tapi masuk mainan sambil tidur tidak akan kulewatkan, beri aku perlengkapan mainan dulu.")+"</p>"+
-         "<p>"+L("撳上面地區掣揀「玩具村」就會帶核心 5 同伴入村；玩具村有新建築、新怪物、新材料同新居民。十三地聯合慶典喺「玩樂・玩具村」，之後可以繼續自由經營，唔強制完結。",
-           "Tekan tombol daerah di atas dan pilih Desa Mainan untuk masuk bersama 5 teman inti; ada bangunan, monster, bahan, dan warga baru. Festival Gabungan Tiga Belas Daerah ada di Hiburan・Desa Mainan, setelah itu bisa lanjut mengelola bebas, tidak dipaksa selesai.")+"</p>"+
+         "<p>"+L("撳下面地區掣揀「玩具村」就會帶核心 5 同伴入村；玩具村有新建築、新怪物、新材料同新居民。十三地聯合慶典喺「玩樂・玩具村」，之後可以繼續自由經營，唔強制完結。",
+           "Tekan tombol daerah di bawah dan pilih Desa Mainan untuk masuk bersama 5 teman inti; ada bangunan, monster, bahan, dan warga baru. Festival Gabungan Tiga Belas Daerah ada di Hiburan・Desa Mainan, setelah itu bisa lanjut mengelola bebas, tidak dipaksa selesai.")+"</p>"+
          '<button class="pbtn" onclick="closeModal();travelTo(\'toy\')">'+
          L("🧸 即刻入玩具村！","🧸 Masuk Desa Mainan sekarang!")+"</button>"+
          '<button class="pbtn" onclick="closeModal()">'+L("遲啲先，繼續經營","Nanti saja, lanjut mengelola")+"</button>");
@@ -31229,7 +31351,7 @@ openHelp=function(){
   const box=$("modalBox");if(!box)return;
   const p=document.createElement("p");
   p.innerHTML="<b>"+L("玩具村／十三地聯合慶典／分支回收：","Desa Mainan/Festival Tiga Belas Daerah/Cabang Terbalas: ")+"</b>"+
-   L("第十三年＋玩具鑰匙完成後，撳上面地區掣揀「玩具村」帶核心 5 入村，各區同伴可以喺玩具村頁帶過嚟。玩具村有波子河、玩具橋、積木街道、毛公仔山，新建築（玩具旅館／玩具大廳／玩具工坊／童心茶座）、阿積同伴同玩具怪 Boss；「玩樂」頁有玩具橋慶典（每季主辦）、發條晶收集（每日一次）、玩具工坊鍛造玩具裝備同玩具任務鏈（發條晶→守衛→深談→玩具橋慶典→玩具龍和解或挑戰分支，唔會卡死）；十三地玩具貿易每日結算有上限同航費成本。之前揀嘅童心遊樂園／發條工坊分支會回收：影響玩具村外觀、居民對白、發條晶同慶典獎勵同鍛造裝備系列，兩分支都有完整內容。十三地聯合慶典每年主辦，十三地居民齊聚、核心同伴十三地深談，之後可以繼續自由經營唔強制完結。市政牌新增玩具慶典月／玩具貿易線／玩具村旅遊推廣（第十三年限定）。全部進度存檔，繁中／印尼文同步。",
+   L("第十三年＋玩具鑰匙完成後，撳下面地區掣揀「玩具村」帶核心 5 入村，各區同伴可以喺玩具村頁帶過嚟。玩具村有波子河、玩具橋、積木街道、毛公仔山，新建築（玩具旅館／玩具大廳／玩具工坊／童心茶座）、阿積同伴同玩具怪 Boss；「玩樂」頁有玩具橋慶典（每季主辦）、發條晶收集（每日一次）、玩具工坊鍛造玩具裝備同玩具任務鏈（發條晶→守衛→深談→玩具橋慶典→玩具龍和解或挑戰分支，唔會卡死）；十三地玩具貿易每日結算有上限同航費成本。之前揀嘅童心遊樂園／發條工坊分支會回收：影響玩具村外觀、居民對白、發條晶同慶典獎勵同鍛造裝備系列，兩分支都有完整內容。十三地聯合慶典每年主辦，十三地居民齊聚、核心同伴十三地深談，之後可以繼續自由經營唔強制完結。市政牌新增玩具慶典月／玩具貿易線／玩具村旅遊推廣（第十三年限定）。全部進度存檔，繁中／印尼文同步。",
      "Setelah tahun ketiga belas + kunci mainan selesai, tekan tombol daerah dan pilih Desa Mainan untuk masuk bersama 5 teman inti, teman tiap daerah bisa dibawa di halaman Desa Mainan. Ada sungai beludru, Jembatan Mainan, jalan balok, Gunung Boneka, bangunan baru (Penginapan Mainan/Aula Mainan/Bengkel Mainan/Kafe Hati Anak), teman A-Ji, dan Boss monster mainan; halaman Hiburan ada Festival Jembatan Mainan (tiap musim), koleksi kristal pegas (sekali per hari), tempa perlengkapan mainan, dan rantai misi mainan (kristal pegas→penjaga→ngobrol→festival→berdamai atau menantang Raja Naga Mainan, tidak macet); dagang mainan tiga belas daerah ada batas dan ongkos pelayaran. Cabang taman bermain hati anak/bengkel pegas yang dipilih sebelumnya terbalas: memengaruhi tampilan Desa Mainan, dialog warga, hadiah kristal pegas dan festival, dan seri perlengkapan tempa, kedua cabang lengkap. Festival Gabungan Tiga Belas Daerah tiap tahun, warga tiga belas daerah berkumpul, ngobrol tiga belas daerah teman inti, setelah itu bisa lanjut mengelola bebas tidak dipaksa selesai. Kartu kebijakan baru: Mainan Festival Mainan/Jalur Dagang Mainan/Promosi Wisata Desa Mainan (tahun ketiga belas). Semua kemajuan tersimpan, dwibahasa.");
   box.appendChild(p);
 };
@@ -58886,16 +59008,26 @@ function freshAutoSave(){
   try{autoSaveSnap=serialize();autoSaveMeta=saveMeta();lastSavedAt=Date.now();}catch(e){return false;}
   return persistAll();
 }
-/* 每日自動存檔（舊邏輯改 autoSaveSnap）一變就寫入本地；另外每分鐘補存一次防當機 */
-let lastPersistedSnap=autoSaveSnap,tickN=0;
-setInterval(()=>{
-  tickN++;
-  if(autoSaveSnap&&autoSaveSnap!==lastPersistedSnap){
-    lastPersistedSnap=autoSaveSnap;lastSavedAt=Date.now();persistAll();
-  }else if(tickN%15===0&&S.started&&!modalOpen){
-    if(freshAutoSave())lastPersistedSnap=autoSaveSnap;
+/* 每 2 分鐘自動儲檔：遊戲進行中先存，暫停／未開始／彈窗開住唔存，
+   靜靜寫入 localStorage，唔彈窗唔打擾。
+   彈窗開住到鐘就順延，關窗後先補存，唔會喺市政牌／對話中途偷存。 */
+const AUTO_SAVE_MS=120000;
+let autoSaveActiveMs=0,lastAutoCheck=performance.now();
+function autoSaveTick(){
+  const now=performance.now(),dt=now-lastAutoCheck;lastAutoCheck=now;
+  if(!S.started||S.paused||modalOpen)return; /* 只累計真・遊玩時間 */
+  autoSaveActiveMs+=dt;
+  if(autoSaveActiveMs>=AUTO_SAVE_MS){
+    if(freshAutoSave())autoSaveActiveMs=0;
+    else autoSaveActiveMs=AUTO_SAVE_MS-30000; /* 寫唔到就 30 秒後再試 */
   }
-},4000);
+}
+setInterval(autoSaveTick,4000);
+/* 驗證用：讀上次自動儲檔時間／將計時推到到鐘（唔影響正常遊玩） */
+window.__avAutoSave={intervalMs:AUTO_SAVE_MS,lastAt:()=>lastSavedAt,
+  lsOK:()=>lsOK,makeDue:()=>{autoSaveActiveMs=AUTO_SAVE_MS;},
+  tick:autoSaveTick,
+  nextInSec:()=>Math.max(0,Math.ceil((AUTO_SAVE_MS-autoSaveActiveMs)/1000))};
 /* 離開／切去背景即刻保存，重新整理唔怕唔見進度 */
 window.addEventListener("pagehide",()=>{freshAutoSave();});
 document.addEventListener("visibilitychange",()=>{
@@ -58934,7 +59066,7 @@ quickSave=function(){
 function savedAtText(at){
   if(!at)return "";
   const d=new Date(at),p=n=>String(n).padStart(2,"0");
-  return "・"+p(d.getHours())+":"+p(d.getMinutes());
+  return "・"+p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds());
 }
 openSave=function(){
   sfx.card();
@@ -58950,9 +59082,12 @@ openSave=function(){
     :'<div class="saveStatus warn">⚠️ '+L("呢個開啟環境唔俾本地保存，重新整理會唔見進度。請複製或下載下面嘅存檔碼，下次貼返入嚟讀檔。",
        "Lingkungan ini melarang penyimpanan lokal, kemajuan hilang setelah muat ulang. Salin atau unduh kode simpan di bawah, lalu tempel kembali untuk memuat.")+"</div>";
   showModal(L("<h2>💾 存檔／讀檔</h2>","<h2>💾 Simpan / Muat</h2>")+status+
-  "<p>"+L("每日自動存檔一次，離開頁面時亦會自動保存。語言、個性、技能、好感、圖鑑、建築位置同等級、各區進展、新居民同慶典紀念幣全部會記住。舊存檔碼一樣讀得返。",
-   "Simpanan otomatis sekali sehari dan saat meninggalkan halaman. Bahasa, sifat, jurus, rasa suka, buku, posisi dan level bangunan, kemajuan tiap daerah, warga baru, dan koin festival semua tersimpan. Kode simpan lama juga bisa dimuat.")+"</p>"+
-  '<div class="slotRow"><span class="grow"><b>⚡ '+L("自動存檔","Simpanan otomatis")+"</b>・"+metaText(autoSaveMeta)+savedAtText(lastSavedAt)+"</span>"+
+  "<p>"+L("遊戲進行中每 2 分鐘自動儲檔一次，暫停或未開始唔會存，唔會彈窗打擾；離開頁面時亦會自動保存。語言、個性、技能、好感、圖鑑、建築位置同等級、各區進展、新居民同慶典紀念幣全部會記住。舊存檔碼一樣讀得返。",
+   "Selama permainan berjalan, tersimpan otomatis tiap 2 menit; saat jeda atau belum mulai tidak menyimpan, tanpa jendela mengganggu. Saat meninggalkan halaman juga tersimpan. Bahasa, sifat, jurus, rasa suka, buku, posisi dan level bangunan, kemajuan tiap daerah, warga baru, dan koin festival semua tersimpan. Kode simpan lama juga bisa dimuat.")+"</p>"+
+  '<div class="slotRow"><span class="grow"><b>⚡ '+L("自動存檔","Simpanan otomatis")+"</b>・"+metaText(autoSaveMeta)+
+  (lastSavedAt?L("・上次自動儲檔 ","・Terakhir tersimpan ")+savedAtText(lastSavedAt).slice(1)
+              :L("・未自動儲檔","・Belum tersimpan otomatis"))+
+  L("・下次約 ","・Berikutnya ±")+window.__avAutoSave.nextInSec()+L(" 秒"," dtk")+"</span>"+
   '<button class="tbtn" '+(autoSaveSnap?'onclick="autoLoad()"':"disabled")+">📂 "+L("讀檔","Muat")+"</button></div>"+
   slotRows+
   '<textarea id="saveCode">'+code+"</textarea>"+
@@ -59105,6 +59240,448 @@ window.continueGame=function(){
     });
     box.scrollTop=0;
   };
+})();
+
+/* ============ 全按鈕修復：「返去睇地圖」冇反應＋逐個掣審核 ============
+   病因（真機冇反應、桌面探針正常，同「開始做村長」同一模式）：
+   ① 面板入面幾乎全部掣靠 inline onclick（全檔 687 處、326 個函數），
+      個別裝置／webview inline handler 失效時成個面板啞晒；頂欄掣用
+      .onclick 綁定所以開到面板，面板掣就撳唔郁。
+   ② closeModal 市政守衛：policyPending 殘留（市政牌彈窗俾其他面板
+      冚走、讀檔後旗標未清）時，任何「返去睇地圖／關閉」掣都俾守衛
+      靜靜雞擋走，畫面完全冇反應，玩家困死喺面板。
+   ③ 頂欄幾個掣（居民／說明／煉金鍋）綁定時捕捉咗舊版函數，之後
+      多輪包裝嘅新版（圖鑑分頁、說明補充）一直冇入到嗰啲掣。
+   修法：capture 階段事件委託後備派發全部 inline onclick／onchange
+   （解析函數名＋簡單參數直接呼叫，唔用 eval；解析唔到就放行俾
+   inline 原路）；closeModal 守衛只喺市政牌真係顯示緊先擋，擋嗰陣
+   出提示唔再靜默，殘留旗標自動清走照關窗；頂欄掣重綁動態最新版
+   函數（保留煉金／玩樂二星鎖掣提示）；開彈窗時收起聲音面板，
+   唔俾佢浮喺彈窗上面遮掣；toast／ticker 本來已 pointer-events:none。 */
+(function(){
+  const audit={dispatched:0,errors:[]};
+  window.__btnFix=audit;
+  function splitTop(src,sep){
+    const out=[];let cur="",q=null,depth=0;
+    for(let i=0;i<src.length;i++){
+      const c=src[i];
+      if(q){cur+=c;if(c==="\\"){if(i+1<src.length)cur+=src[++i];}else if(c===q)q=null;continue;}
+      if(c==="'"||c==='"'){q=c;cur+=c;continue;}
+      if(c==="("||c==="[")depth++;
+      if(c===")"||c==="]")depth--;
+      if(c===sep&&depth===0){out.push(cur);cur="";continue;}
+      cur+=c;
+    }
+    out.push(cur);return out;
+  }
+  function parseArg(raw,el){
+    const a=raw.trim();
+    if(a==="this")return {ok:true,v:el};
+    if(a==="true")return {ok:true,v:true};
+    if(a==="false")return {ok:true,v:false};
+    if(a==="null")return {ok:true,v:null};
+    if(a==="undefined")return {ok:true,v:undefined};
+    if(/^-?\d+(\.\d+)?$/.test(a))return {ok:true,v:parseFloat(a)};
+    const rm=a.match(/^residents\[(\d+)\]$/);
+    if(rm)return {ok:true,v:residents[parseInt(rm[1],10)]};
+    if(a.length>=2&&(a[0]==="'"||a[0]==='"')&&a[a.length-1]===a[0]){
+      const body=a.slice(1,-1).replace(/\\(.)/g,function(m,c){
+        return c==="n"?"\n":c==="t"?"\t":c;});
+      return {ok:true,v:body};
+    }
+    return {ok:false};
+  }
+  function parseCalls(src,el){
+    const calls=[];
+    const stmts=splitTop(src,";");
+    for(const st of stmts){
+      const s=st.trim();if(!s)continue;
+      const m=s.match(/^([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)?)\s*\(([\s\S]*)\)$/);
+      if(!m)return null;
+      const name=m[1],argSrc=m[2].trim();
+      const args=[];
+      if(argSrc){
+        for(const raw of splitTop(argSrc,",")){
+          const p=parseArg(raw,el);
+          if(!p.ok)return null;
+          args.push(p.v);
+        }
+      }
+      let fn=null;
+      if(name==="location.reload")fn=function(){location.reload();};
+      else if(name.indexOf(".")<0&&typeof window[name]==="function")fn=window[name];
+      else return null;
+      calls.push({name:name,fn:fn,args:args});
+    }
+    return calls.length?calls:null;
+  }
+  function runCalls(calls,src){
+    for(const c of calls){
+      try{c.fn.apply(null,c.args);audit.dispatched++;}
+      catch(e){
+        if(audit.errors.length<20)
+          audit.errors.push({src:String(src).slice(0,120),
+            msg:String(e&&e.message||e).slice(0,160)});
+      }
+    }
+  }
+  document.addEventListener("click",function(e){
+    const el=e.target&&e.target.closest?e.target.closest("[onclick]"):null;
+    if(!el||el.disabled)return;
+    const src=el.getAttribute("onclick")||"";
+    const calls=parseCalls(src,el);
+    if(!calls)return; /* 解析唔到：放行俾 inline 原路 */
+    /* 開始／繼續已有專用 capture 後備，唔好重複執行 */
+    if(calls.some(c=>c.name==="startGame"||c.name==="continueGame"))return;
+    e.preventDefault();e.stopPropagation();
+    if(el.tagName==="BUTTON"&&!el.id){try{sfx.click();}catch(err){}}
+    runCalls(calls,src);
+  },true);
+  document.addEventListener("change",function(e){
+    const el=e.target&&e.target.closest?e.target.closest("[onchange]"):null;
+    if(!el)return;
+    const src=el.getAttribute("onchange")||"";
+    const calls=parseCalls(src,el);
+    if(!calls)return;
+    e.preventDefault();e.stopPropagation();
+    runCalls(calls,src);
+  },true);
+  /* closeModal：守衛只擋真・市政牌畫面，擋嗰陣出聲；殘留旗標清走照關 */
+  closeModal=function(){
+    try{stopMG();}catch(e){}
+    try{stopDungeonTick();}catch(e){}
+    try{if(fishState){clearTimeout(fishState.timer);fishState=null;}}catch(e){}
+    const box=$("modalBox");
+    const policyShowing=!!(box&&box.querySelector('[onclick*="choosePolicy"]'));
+    if(policyPending&&policyShowing){
+      toast(L("🗳️ 先揀一張市政牌，揀完即刻返地圖。",
+        "🗳️ Pilih satu kartu kebijakan dulu, lalu kembali ke peta."),3600);
+      try{sfx.boing();}catch(e){}
+      return;
+    }
+    if(policyPending){policyPending=false;if(S.started)S.paused=false;}
+    modalOpen=false;
+    const bg=$("modalBg");if(bg)bg.classList.remove("open");
+    try{r43ModalMode=false;r44ModalMode=false;r45ModalMode=false;}catch(e){}
+  };
+  window.closeModal=closeModal;
+  /* 開彈窗收起聲音面板，唔浮喺彈窗上面遮掣 */
+  const _showModalBtnFix=showModal;
+  showModal=function(html){
+    const sp=$("soundPanel");if(sp)sp.classList.remove("open");
+    _showModalBtnFix(html);
+  };
+  window.showModal=showModal;
+  /* 頂欄掣重綁動態最新版（舊綁定捕捉舊函數）；保留二星鎖掣提示 */
+  const bind=(id,fn)=>{const b=$(id);if(b)b.onclick=fn;};
+  bind("btnPeople",()=>openCodex());
+  bind("btnHelp",()=>openHelp());
+  bind("btnQuest",()=>openQuests());
+  bind("btnSave",()=>openSave());
+  bind("btnAlchemy",()=>{
+    let open=true;try{open=r32AlchemyOpen();}catch(e){}
+    if(!open){
+      toast(L("🔒 煉金鍋未解鎖：先跟左上目標升到二星，材料儲夠先開鍋。",
+        "🔒 Kuali belum terbuka: naik bintang dua dulu."),4200);
+      try{sfx.boing();}catch(e){}return;
+    }
+    openAlchemy();
+  });
+  bind("btnPlay",()=>{
+    let open=true;try{open=r32PlayOpen();}catch(e){}
+    if(!open){
+      toast(L("🔒 玩樂未解鎖：升到二星先開慶典、迷宮同活動，先專心起村。",
+        "🔒 Bermain belum terbuka: naik bintang dua dulu."),4200);
+      try{sfx.boing();}catch(e){}return;
+    }
+    openPlay();
+  });
+})();
+
+/* ============ 狀態操作欄移去最下端 ============
+   成條 #topbar（日期／星級／金錢／人氣／材料／知識＋建造／煉金鍋／圖鑑／
+   任務／玩樂／地區／加速／暫停／合照／語言／聲音／存檔／說明）搬去
+   #bottombar 之後貼底；提示字入 dock 第一行，建築卡列喺 dock 上面，
+   存檔掣常駐 dock 唔再同底欄擠。橫屏兩行、直屏三行（見 CSS），
+   唔再按方向將掣搬嚟搬去，全部掣綁定原封不動。 */
+(function(){
+  function dockLayout(){
+    const portrait=window.innerHeight>window.innerWidth;
+    document.body.classList.toggle("portrait",portrait);
+    const top=$("topbar"),bot=$("bottombar"),hint=$("hintBar"),cards=$("buildCards");
+    if(top&&bot&&top.parentNode===document.body&&bot.nextSibling!==top)
+      document.body.insertBefore(top,bot.nextSibling);
+    if(hint&&top&&hint.parentNode!==top)
+      top.insertBefore(hint,top.querySelector(".spacer")||null);
+    if(top&&!top.querySelector(".dockBreak")){
+      const br=document.createElement("span");
+      br.className="dockBreak";br.setAttribute("aria-hidden","true");
+      top.appendChild(br); /* 直屏主功能行同工具行之間強制分行 */
+    }
+    TOP_BTN_ORDER.forEach(id=>{
+      const b=$(id);
+      if(b&&top&&b.parentNode!==top)top.appendChild(b);
+    });
+    if(cards&&bot&&cards.parentNode!==bot)bot.appendChild(cards);
+    /* 事件通知上端疊層：目標卡＋事件膠囊入 #topStack，toast 排喺疊層下方 */
+    const wrap=$("wrap");
+    let stack=$("topStack");
+    if(wrap&&!stack){
+      stack=document.createElement("div");stack.id="topStack";
+      wrap.appendChild(stack);
+    }
+    if(stack){
+      const obj=$("objective"),tick=$("ticker");
+      if(obj&&obj.parentNode!==stack)stack.appendChild(obj);
+      if(tick&&tick.parentNode!==stack)stack.appendChild(tick);
+    }
+    placeToast();
+  }
+  function placeToast(){
+    const t=$("toast"),stack=$("topStack");
+    if(!t||!stack||t.style.display!=="block")return;
+    const r=stack.getBoundingClientRect();
+    t.style.left="8px";t.style.bottom="auto";
+    t.style.top=(r.bottom+6)+"px";t.style.transform="none";
+  }
+  const _toastDock=toast;
+  toast=function(msg,ms){_toastDock(msg,ms);placeToast();};
+  window.toast=toast;
+  layoutBars=dockLayout;
+  dockLayout();
+})();
+
+/* ============ 開局前村長改名＋換外觀／通知縮細 ============
+   開場開始前輸入村長名、揀髮型髮色服裝膚色眼鏡，Q 版即時預覽；
+   名字外觀入存檔（serialize chief 欄，舊檔冇就用預設），
+   對白／通知／彈窗稱呼「村長」跟住改名，廣場噴泉旁村長形象跟住變。
+   通知最多 2 條、一行截斷（CSS），全文放 title。 */
+(function(){
+  const HAIR_STYLES=[
+    ["swept","斜瀏海","Poni miring"],["spiky","刺蝟頭","Rambut jabrik"],
+    ["bob","波波頭","Bob"],["long","長髮","Rambut panjang"],
+    ["bun","丸子頭","Sanggul"],["ponytail","馬尾","Ekor kuda"],
+    ["twin","雙馬尾","Dua kuncir"],["messy","亂髮","Rambut acak"]];
+  const HAIR_COLORS=["#3a2a3a","#6e451f","#e64533","#ff9ecb","#3a6fd8","#2e7d4f","#c9a8e8","#e8e8e8"];
+  const OUTFIT_COLORS=["#e0483e","#3a6fd8","#2e9e8f","#ff8fb3","#f08a3c","#8a5fd0","#57a84b","#f5c86b"];
+  const SKINS=["#ffe3c9","#ffd9b3","#e8b98a","#d99e6b"];
+  const RANDOM_NAMES=["阿明","小晴","阿傑","美玲","阿朗","小葵","阿朗","子軒","嘉欣","阿哲"];
+  const DEFAULT_CHIEF={name:"",hairStyle:"swept",hair:"#3a2a3a",
+    outfit:"#e0483e",skin:"#ffd9b3",glasses:false};
+  function sanitizeChief(c){
+    c=(c&&typeof c==="object")?c:{};
+    const pick=(v,list,fb)=>list.indexOf(v)>=0?v:fb;
+    return {
+      name:Array.from(String(c.name||"").replace(/[<>&"'`]/g,"").trim()).slice(0,8).join(""),
+      hairStyle:pick(c.hairStyle,HAIR_STYLES.map(h=>h[0]),DEFAULT_CHIEF.hairStyle),
+      hair:pick(c.hair,HAIR_COLORS,DEFAULT_CHIEF.hair),
+      outfit:pick(c.outfit,OUTFIT_COLORS,DEFAULT_CHIEF.outfit),
+      skin:pick(c.skin,SKINS,DEFAULT_CHIEF.skin),
+      glasses:!!c.glasses};
+  }
+  S.chief=sanitizeChief(S.chief);
+  const chiefCustomName=()=>S.chief.name||"";
+  const chiefDesign=()=>({hair:S.chief.hair,hairStyle:S.chief.hairStyle,
+    outfit:S.chief.outfit,accent:"#ffd94d",skin:S.chief.skin,
+    acc:"none",glasses:S.chief.glasses,scale:1});
+  function chiefText(text){
+    const name=chiefCustomName();
+    if(!name||typeof text!=="string")return text;
+    return text
+      .replace(/村長(?=[！，、。？：])/g,()=>name)
+      .replace(/(多謝|麻煩|唔該|拜託)村長/g,(m,p)=>p+name)
+      .replace(/([「『])村長/g,(m,p)=>p+name)
+      .replace(/村長(?=上任|威武|放心|加油)/g,()=>name)
+      .replace(/Kepala Desa(?=[!,.:])/g,()=>name);
+  }
+  /* 對白／通知／彈窗稱呼跟住改名；通知最多 2 條 */
+  const _logChief=log;
+  log=function(msg){
+    _logChief(chiefText(msg));
+    const t=$("ticker");
+    if(t){
+      while(t.children.length>2)t.removeChild(t.firstChild);
+      const last=t.lastElementChild;
+      if(last)last.title=last.textContent;
+    }
+  };
+  window.log=log;
+  const _toastChief=toast;
+  toast=function(msg,ms){
+    _toastChief(chiefText(msg),ms);
+    const t=$("toast");if(t)t.title=t.textContent;
+  };
+  window.toast=toast;
+  const _sayChief=say;
+  say=function(r,text,sec){_sayChief(r,chiefText(text),sec);};
+  window.say=say;
+  const _showModalChief=showModal;
+  showModal=function(html){_showModalChief(chiefText(html));};
+  window.showModal=showModal;
+  /* 名字外觀入存檔 */
+  const _serializeChief=serialize;
+  serialize=function(){
+    const d=JSON.parse(_serializeChief());
+    d.chief=S.chief;
+    return JSON.stringify(d);
+  };
+  window.serialize=serialize;
+  const _deserializeChief=deserialize;
+  deserialize=function(json){
+    _deserializeChief(json);
+    try{
+      const d=JSON.parse(json);
+      S.chief=sanitizeChief(d&&d.chief);
+    }catch(e){S.chief=sanitizeChief(null);}
+  };
+  window.deserialize=deserialize;
+  /* 廣場村長形象：噴泉右下企定，名牌跟住改 */
+  const _renderChief=render;
+  render=function(now){
+    try{if(window.__avAutoSave)window.__avAutoSave.tick();}catch(e){}
+    _renderChief(now);
+    try{
+      if(S.region!=="home")return;
+      const s=viewScale();
+      const wx=22.6*TILE,wy=14.4*TILE;
+      const sx=(wx-cam.x)*s,sy=(wy-cam.y)*s;
+      if(sx<-90||sx>CW+90||sy<-140||sy>CH+40)return;
+      const H=84*s;
+      ctx.setTransform(DPR,0,0,DPR,0,0);
+      ctx.fillStyle="rgba(60,35,10,.28)";
+      ctx.beginPath();ctx.ellipse(sx,sy+3,H*.30,H*.075,0,0,7);ctx.fill();
+      ctx.save();ctx.translate(sx,sy);
+      drawChibi(ctx,chiefDesign(),H,{facing:"down",expr:"happy",
+        blinkSeed:7,time:now});
+      ctx.restore();
+      const label=chiefCustomName()||L("村長","Kepala Desa");
+      ctx.font="900 "+Math.max(11,Math.round(13*s))+"px 'jf open 粉圓','PingFang TC','Microsoft JhengHei',sans-serif";
+      const tw=ctx.measureText(label).width+18;
+      const lx=sx-tw/2,ly=sy-H-26*s;
+      ctx.fillStyle="rgba(255,255,255,.92)";
+      ctx.strokeStyle="#ffb7d1";ctx.lineWidth=2;
+      ctx.beginPath();
+      if(ctx.roundRect)ctx.roundRect(lx,ly,tw,20*s+4,10);else ctx.rect(lx,ly,tw,20*s+4);
+      ctx.fill();ctx.stroke();
+      ctx.fillStyle="#7a1038";ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.fillText(label,sx,ly+(20*s+4)/2+1);
+    }catch(e){}
+  };
+  window.render=render;
+  /* 開場注入改名換裝區（繼續遊戲彈窗唔注入） */
+  function drawChiefPreview(){
+    const cv=$("chiefPreview");if(!cv)return;
+    const c=cv.getContext("2d");
+    c.clearRect(0,0,cv.width,cv.height);
+    c.save();c.translate(cv.width/2,cv.height-8);
+    drawChibi(c,chiefDesign(),cv.height-16,{facing:"down",expr:"happy",still:true});
+    c.restore();
+  }
+  function refreshChiefUI(){
+    drawChiefPreview();
+    document.querySelectorAll("#chiefCustom [data-chief-field]").forEach(b=>{
+      const f=b.getAttribute("data-chief-field"),v=b.getAttribute("data-chief-value");
+      b.classList.toggle("on",String(S.chief[f])===v);
+    });
+    const g=$("chiefGlasses");
+    if(g)g.textContent="👓 "+L("眼鏡：","Kacamata: ")+
+      (S.chief.glasses?L("開","Nyala"):L("關","Mati"));
+    const start=document.querySelector('#modalBox button[onclick*="startGame"]');
+    if(start)start.textContent="🎮 "+(chiefCustomName()
+      ?L("開始做","Mulai sebagai ")+chiefCustomName()
+      :L("開始做村長","Mulai Jadi Kepala Desa"));
+  }
+  function chiefRow(labelZh,labelId,field,opts,swatch){
+    const row=document.createElement("div");row.className="chiefRow";
+    const lbl=document.createElement("div");lbl.className="chiefLbl";
+    lbl.textContent=L(labelZh,labelId);row.appendChild(lbl);
+    const wrap=document.createElement("div");wrap.className="chiefOpts";
+    opts.forEach(o=>{
+      const b=document.createElement("button");b.type="button";
+      b.className=swatch?"chiefSwatch":"chiefOpt";
+      b.setAttribute("data-chief-field",field);
+      b.setAttribute("data-chief-value",o[0]);
+      if(swatch){b.style.background=o[0];b.title=o[1];b.setAttribute("aria-label",o[1]);}
+      else b.textContent=L(o[1],o[2]);
+      b.addEventListener("click",()=>{
+        S.chief[field]=o[0];refreshChiefUI();
+        try{sfx.pop();}catch(e){}
+      });
+      wrap.appendChild(b);
+    });
+    row.appendChild(wrap);
+    return row;
+  }
+  function injectChiefCustom(){
+    const box=$("modalBox");
+    if(!box||$("chiefCustom")||S.started)return;
+    const start=box.querySelector('button[onclick*="startGame"]');
+    if(!start)return;
+    const sec=document.createElement("div");sec.id="chiefCustom";
+    const h=document.createElement("h3");
+    h.textContent="✏️ "+L("村長改名＋換外觀","Nama & Penampilan Kepala Desa");
+    sec.appendChild(h);
+    const top=document.createElement("div");top.className="chiefTop";
+    const cv=document.createElement("canvas");
+    cv.id="chiefPreview";cv.width=156;cv.height=177;
+    cv.setAttribute("aria-label",L("村長 Q 版預覽","Pratinjau chibi kepala desa"));
+    top.appendChild(cv);
+    const nameWrap=document.createElement("div");nameWrap.className="chiefNameWrap";
+    const nl=document.createElement("label");nl.htmlFor="chiefName";
+    nl.textContent=L("村長名（唔填就叫村長）","Nama kepala desa (kosong = Kepala Desa)");
+    const input=document.createElement("input");
+    input.id="chiefName";input.type="text";input.maxLength=8;
+    input.value=S.chief.name;
+    input.placeholder=L("例如：阿明","mis. Amin");
+    input.autocomplete="off";
+    input.addEventListener("input",()=>{
+      S.chief.name=Array.from(input.value.replace(/[<>&"'`]/g,"")).slice(0,8).join("");
+      refreshChiefUI();
+    });
+    input.addEventListener("change",()=>{
+      S.chief.name=S.chief.name.trim();input.value=S.chief.name;refreshChiefUI();
+    });
+    const rnd=document.createElement("button");rnd.type="button";
+    rnd.className="chiefOpt";rnd.style.marginTop="7px";
+    rnd.textContent="🎲 "+L("隨機造型","Acak penampilan");
+    rnd.addEventListener("click",()=>{
+      S.chief.name=pick(RANDOM_NAMES);
+      S.chief.hairStyle=pick(HAIR_STYLES)[0];
+      S.chief.hair=pick(HAIR_COLORS);
+      S.chief.outfit=pick(OUTFIT_COLORS);
+      S.chief.skin=pick(SKINS);
+      S.chief.glasses=Math.random()<.35;
+      input.value=S.chief.name;
+      refreshChiefUI();
+      try{sfx.pop();}catch(e){}
+    });
+    nameWrap.appendChild(nl);nameWrap.appendChild(input);nameWrap.appendChild(rnd);
+    top.appendChild(nameWrap);
+    sec.appendChild(top);
+    sec.appendChild(chiefRow("髮型","Gaya rambut","hairStyle",HAIR_STYLES,false));
+    sec.appendChild(chiefRow("髮色","Warna rambut","hair",
+      HAIR_COLORS.map(c=>[c,c]),true));
+    sec.appendChild(chiefRow("服裝顏色","Warna pakaian","outfit",
+      OUTFIT_COLORS.map(c=>[c,c]),true));
+    sec.appendChild(chiefRow("膚色","Warna kulit","skin",
+      SKINS.map(c=>[c,c]),true));
+    const grow=document.createElement("div");grow.className="chiefRow";
+    const gb=document.createElement("button");gb.type="button";
+    gb.id="chiefGlasses";gb.className="chiefOpt";
+    gb.addEventListener("click",()=>{
+      S.chief.glasses=!S.chief.glasses;refreshChiefUI();
+      try{sfx.pop();}catch(e){}
+    });
+    grow.appendChild(gb);sec.appendChild(grow);
+    const portraits=box.querySelector(".portraitRow");
+    if(portraits&&portraits.parentNode===box)
+      box.insertBefore(sec,portraits.nextSibling);
+    else box.insertBefore(sec,start);
+    refreshChiefUI();
+  }
+  const _showIntroChief=showIntro;
+  showIntro=function(){_showIntroChief();injectChiefCustom();};
+  window.showIntro=showIntro;
 })();
 
 init();
