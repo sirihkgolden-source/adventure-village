@@ -1019,6 +1019,23 @@ for(let y=21;y<28;y++)for(let x=14;x<28;x++){
 for(let y=37;y<45;y++)for(let x=52;x<66;x++){
   const dx=(x-58.5)/5.4,dy=(y-40.8)/2.9; if(dx*dx+dy*dy<1)pondTiles.add(x+","+y);
 }
+/* 村內留白綠化：街區角位加樹，建築之間有花園間距，唔再係大片重覆草格（避開地塊／街道／廣場／池塘，唔塞路） */
+(function(){
+  const kinds=["oak","pine","blossom","apple","autumn"];
+  const streetX=[6,13,20,21,28,35],streetY=[6,13,14,19,26,33,41];
+  const candX=[1,5,8,12,15,19,23,27,30,34,37,41];
+  const candY=[1,5,8,12,15,18,21,25,29,32,37,40,44,46];
+  for(const y of candY)for(const x of candX){
+    if(streetX.includes(x)||streetY.includes(y))continue;
+    if(x>=16&&x<=24&&y>=10&&y<=16)continue; // 廣場
+    if(pondTiles.has(x+","+y))continue;
+    if(PLOT_COLS.some(px=>x>=px-1&&x<px+4)&&PLOT_ROWS.some(py=>y>=py-1&&y<py+3))continue; // 地塊連周邊留白
+    const h=Math.abs(Math.sin(x*91.7+y*47.3)*24634.63)%1;
+    if(h<.42)continue;
+    if(trees.some(t=>Math.hypot(t[0]-x,t[1]-y)<4))continue; // 樹距拉開，唔成牆
+    trees.push([x,y,kinds[(x+y)%kinds.length]]);
+  }
+})();
 /* 靜態障礙預先入 Set，BFS 唔使逐格掃樹石清單（效能） */
 const homeStaticBlocked=new Set();
 trees.forEach(t=>homeStaticBlocked.add(t[0]+","+t[1]));
@@ -5449,7 +5466,7 @@ const viewScale=()=>coverScale()*cam.zoom;
    橫屏：可縮到啱啱睇晒全村加荒野，兩邊以森林草地補景填滿，唔留空白 */
 const zoomMin=()=>CW<CH?1:Math.min(CW/WW,CH/WH)/coverScale();
 function defaultCam(){ // 預設放大睇清 Q 版角色同建築，拖動／雙指先睇全村
-  const target=CW<CH?0.62:0.80; // 目標螢幕比例：地圖放大後預設睇闊啲，拖動／雙指縮放填滿畫面
+  const target=CW<CH?0.86:1.04; // 真放大預設鏡頭：每格約52px（舊版40px，放大三成），建築人物明顯大一截；河同荒野唔再貼邊，要拖動先去到，世界感先出
   cam.zoom=cam.targetZoom=clamp(target/coverScale(),zoomMin(),4.2);
   cam.x=20.5*TILE-CW/viewScale()/2;
   cam.y=13.5*TILE-CH/viewScale()/2;
@@ -5483,7 +5500,7 @@ function prerenderGround(){
     const zone=zoneOfX(x);
     let sx=h<.72?0:64; // 草地
     if(zone==="grass")sx=h<.82?0:(h<.92?64:128); // 過渡草原：綠多泥少
-    if(zone==="near")sx=h<.24?128:(h<.34?192:(h<.78?0:64)); // 近村荒野：草泥混合
+    if(zone==="near")sx=h<.13?128:(h<.19?192:(h<.72?0:64)); // 近村草原過渡帶：河東先係草原森林，泥地荒野再遠啲先開始
     if(zone==="deep")sx=h<.5?192:(h<.72?128:(h<.88?64:0)); // 深處荒野泥地為主
     if(x>=78&&y<=6)sx=192; // 迷宮入口泥地
     if(y>=28&&x<44)sx=h<.8?0:64; // 城鎮南面花園／擴區草地
@@ -6211,6 +6228,14 @@ function prerenderGround(){
         const rx=px+(x===44?36:4);
         for(let i=-1;i<=1;i++){g.beginPath();g.moveTo(rx+i*3,py+34);
           g.quadraticCurveTo(rx+i*4,py+18,rx+i*6,py+6+h*8);g.stroke();}}
+    }
+    // 村內草地大斑塊＋花甸：跨格柔邊色塊，打破草格重覆平鋪（只限主村草地，唔蓋街道）
+    if(zone==="town"&&!isStreet(x,y)&&sx!==256){
+      if(h2<.5){g.fillStyle=h2<.25?"rgba(255,246,170,.08)":"rgba(24,92,38,.09)";
+        g.beginPath();g.ellipse(px+25,py+25,34+h*18,17+h2*14,h*3,0,7);g.fill();}
+      if(h>.8){const cols=["#ff9ecb","#ffd94d","#ffffff","#ff8a5c"];
+        for(let i=0;i<7;i++){g.fillStyle=cols[Math.floor(hash2(x*5+i,y*3)*4)%4];
+          g.beginPath();g.arc(px+6+hash2(x+i*7,y)*38,py+7+hash2(x,y+i*5)*36,2.6,0,7);g.fill();}}
     }
     // 泥地大面積深淺斑塊，打破格仔平鋪
     if((sx===128||sx===192)&&h2<.42){
