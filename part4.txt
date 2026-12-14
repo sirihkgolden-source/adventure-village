@@ -1,4 +1,11 @@
-，守住街坊嘅日常，就係大功。",
+engawal digandakan."]},
+  rich:{icon:"🪙",name:["散財濟民","Berbagi untuk Rakyat"],
+    line:["國庫滿到溢，街坊碗入面冇肉，咁嘅富貴係假嘅。散啲出去，國家先真係富。",
+          "Kas meluap tapi mangkuk warga kosong, itu kemakmuran palsu. Bagikan sebagian, barulah negara benar-benar kaya."],
+    reply:["受教。開倉濟民，唔等節慶。",
+           "Baik. Lumbung dibuka untuk rakyat, tidak menunggu festival."]},
+  peace:{icon:"🌿",name:["守成","Menjaga Kemakmuran"],
+    line:["樣樣都好，先係最難守。唔好貪新功，守住街坊嘅日常，就係大功。",
           "Saat semua baik, justru paling sulit dijaga. Jangan serakah prestasi baru, jaga keseharian warga, itu prestasi besar."],
     reply:["謹記。守成唔係停步，係唔亂行。",
            "Ku ingat. Menjaga bukan berhenti, tapi tidak melangkah sembarangan."]},
@@ -17560,12 +17567,4 @@ window.__avGear={JOB_GEAR,fixEquipForJob,fixResidentGear,normalizeAllGear,jobRan
           "。攻方傷亡"+aLoss+"、守村村民傷亡"+gLoss+"、民眾傷亡逃散"+popLoss+
           "，繳獲"+loot+"金。留守駐守／新居民："+stay.join("、")+
           "；帶傷返村休養："+(back.length?back.join("、"):"冇")+"。",
-          "Merebut "+cityName(cityId)+": kekuatan kita "+Math.round(atk)+
-          " lawan "+Math.round(def)+". Korban penyerang "+aLoss+
-          ", penjaga "+gLoss+", warga "+popLoss+", rampasan "+loot+
-          " emas. Tinggal menjaga: "+stay.join(", ")+
-          "; pulang terluka: "+(back.length?back.join(", "):"tidak ada")+"."));
-        removeArmy(a);
-        if(back.length)sendHome(a,back.length,back);
-      }else{
-        addReport("🏘️ "+L(ownerNam
+          "Merebut "+cityName
